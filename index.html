@@ -4,7 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>PE The Game 2.0</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;700&family=Press+Start+2P&display=swap">
 <style>
 :root{--page:#E6EBFA;--dot:rgba(29,58,143,.10);--panel:#FFFFFF;--panel2:#F1F4FD;--ink:#14214F;--muted:#3D4A7A;--line:#B9C3E6;--cobalt:#1D3A8F;--pink:#FF8FB1;--snow:#F4F6FF;--lime:#7CE07A;--deep:#0E1A47;--btn:#1D3A8F;--btn-ink:#F4F6FF;--focus:#FF8FB1;color-scheme:light}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--page:#0B1433;--dot:rgba(244,246,255,.06);--panel:#122152;--panel2:#0F1B45;--ink:#F4F6FF;--muted:#C2CBEB;--line:#2C3F82;--btn:#2B4CB0;--btn-ink:#F4F6FF;color-scheme:dark}}
@@ -268,8 +270,98 @@ button.hudmore{display:block}
   button.arrow{min-height:56px;min-width:60px}
   button.lvlbtn{font-size:7px;padding:4px 6px}
   button.lvlbtn b{font-size:8px;margin-bottom:2px}
-  /* level select: the menu sits over the game screen */
+  /* level select: the menu sits over the game screen (in landscape) */
   .acts:has(.lvlbtn){grid-area:stage;z-index:3;align-self:center;grid-template-columns:1fr 1fr;margin:0 14px 8px 8px}
+  button.small-btn{min-height:44px}
+}
+
+/* ================= Step 3: shell polish =================
+   Press Start 2P stays for titles, labels and short HUD text.
+   Anything a student has to READ (more than ~6 words) uses --read,
+   at 16px or larger on phones. */
+:root{--read:'Atkinson Hyperlegible Next',Verdana,serif;--gold:#FFC94A}
+.objpin .ptxt,.hud .obj,.hud .msg,.cap,.card .small,.report li,.report .tip,button.lvlbtn .sk,.toast .tp{font-family:var(--read);font-weight:700;letter-spacing:0}
+.hud .msg,.report li,.report .tip{font-weight:400}
+.objpin .ptxt,.hud .obj,.hud .msg,.cap,.report li,.report .tip{font-size:16px;line-height:1.35}
+.cap.big{font-size:18px}
+@media (orientation:portrait){
+  /* phone header: title + hearts on row 1, points + Levels + Sound on row 2 */
+  .top{gap:6px}
+  .top h1{font-size:10px}
+  .pts{font-size:9px;padding:6px 8px 6px 26px}
+  .pts::before{left:7px;width:11px;height:11px;margin-top:-6px;border-width:2px}
+  .top button.small-btn{padding:4px 8px;font-size:9px}
+  /* compact checklist chips so two fit per row */
+  .chk{font-size:8px;padding:5px 7px;gap:6px}
+  .box{width:14px;height:14px;border-width:2px}
+  /* level select is a menu: it takes the game screen's place */
+  .app:has(.lvlbtn) .stagebox{display:none}
+}
+.toast .tp{font-size:15px;line-height:1.2}
+.card .small{font-size:clamp(12px,2.6cqw,30px);line-height:1.3}
+.card.float .small{text-shadow:.08em .08em 0 #0E1A47}
+button.lvlbtn .sk{display:block;font-size:13px;line-height:1.3;color:var(--muted)}
+button.lvlbtn b{margin-bottom:6px}
+/* the objective flag in the HUD lines up with the larger reading text */
+.hud .obj::before{top:12px}.hud .obj::after{top:12px}
+.hud .msg{color:var(--ink);border-top-width:2px}
+/* touch targets: nothing tappable under 44px */
+button.small-btn,button.hudmore{min-height:44px}
+button.hudmore{padding:4px 12px}
+/* clearer disabled state than a faded button */
+button:disabled{opacity:1;background:var(--panel2);color:var(--muted);border-style:dashed;border-color:var(--line);box-shadow:none;cursor:not-allowed}
+/* hover lifts, press pushes in (retro stepped motion) */
+button{transition:transform .08s steps(2),box-shadow .08s steps(2),filter .08s steps(2)}
+@media (hover:hover){button:not(:disabled):hover{filter:brightness(1.1);transform:translate(-1px,-1px);box-shadow:inset -4px -4px 0 rgba(0,0,0,.28),inset 4px 4px 0 rgba(255,255,255,.18),5px 5px 0 rgba(0,0,0,.28)}}
+button:not(:disabled):active,button.held{transform:translate(3px,3px);box-shadow:inset 4px 4px 0 rgba(0,0,0,.28),1px 1px 0 rgba(0,0,0,.25)}
+/* focus ring stays visible on every background, including the pink cards */
+button:focus-visible,.keys summary:focus-visible{outline:4px solid var(--gold);outline-offset:3px}
+.card button:focus-visible{outline-color:#0E1A47}
+/* header: hearts and points read as one stats group */
+.top{row-gap:6px}
+.hearts{border-radius:0}
+/* caption: a bit more breathing room, labelled speaker stays pixel */
+.cap{padding:.5em 1em}
+.cap b{font-family:'Press Start 2P',monospace;font-size:.62em;letter-spacing:.04em;vertical-align:.15em}
+/* HUD: level label and checklist hierarchy */
+.hud .lvl{letter-spacing:.06em}
+.chk{border-width:2px}
+/* report: clear section headings, readable body */
+.report h2{display:flex;align-items:center;gap:10px}
+.report h2::before{content:"";width:14px;height:14px;background:#7CE07A;box-shadow:inset -3px -3px 0 rgba(0,0,0,.2);flex:none}
+.report h3{color:var(--ink);font-size:10px;padding-bottom:6px;border-bottom:2px dashed var(--line);margin-bottom:10px}
+.report li{padding-left:24px}
+.report li::before{top:.35em}
+.report .tip b{font-family:'Press Start 2P',monospace;font-size:10px;margin-bottom:6px;color:var(--ink)}
+.report .stat{font-size:10px}
+.chip{border-width:2px}
+.keys summary{min-height:32px;display:inline-flex;align-items:center;gap:.6em}
+.keys summary::before{content:"⌨"}
+@media (prefers-reduced-motion: reduce){button{transition:none}button:not(:disabled):hover{transform:none}}
+
+/* reading sizes on bigger screens */
+@media (orientation:landscape) and (min-height:501px){
+  .objpin .ptxt,.hud .obj,.hud .msg,.report li,.report .tip{font-size:clamp(16px,1.1vw,20px)}
+  .cap{font-size:clamp(16px,1.15vw,20px)}
+  .cap.big{font-size:clamp(18px,1.5vw,26px)}
+  .toast .tp{font-size:clamp(15px,1vw,18px)}
+  button.lvlbtn .sk{font-size:clamp(13px,.9vw,16px)}
+}
+/* phone landscape: keep 16px reading text, tighten the rest */
+@media (orientation:landscape) and (max-height:500px){
+  .cap{font-size:16px;padding:.2em .8em}
+  .cap.big{font-size:16px}
+  .objpin .ptxt,.hud .msg,.hud .obj{font-size:16px;line-height:1.25}
+  /* save height: level name folds away, More sits in the panel's corner */
+  .hud{position:relative}
+  .lvlrow{position:absolute;top:0;right:0;z-index:1;background:none}
+  .hud .lvl{display:none}
+  .hud.open .lvlrow{position:static;background:var(--deep)}
+  .hud.open .lvl{display:block}
+  .hud .list{padding-right:64px}
+  .hud .msg:empty{display:none}
+  .toast .tp{font-size:13px}
+  button.lvlbtn .sk{font-size:12px}
 }
 </style>
 </head>
@@ -787,7 +879,7 @@ SCENES.world2={
 SCENES.select={
   enter(){practice=null;hud('Level Select','Pick one level to practice one skill.');list('');
     msg('Use this to show a student the exact part they’re working on. Each level starts fresh with 2 hearts.');caption('','Level Select');
-    const defs=LEVELS.map((l,i)=>({cls:'lvlbtn',html:'<b>'+(i+1)+'. '+l.name+'</b>'+l.skill,on:()=>startPractice(l)}));
+    const defs=LEVELS.map((l,i)=>({cls:'lvlbtn',html:'<b>'+(i+1)+'. '+l.name+'</b><span class="sk">'+l.skill+'</span>',on:()=>startPractice(l)}));
     defs.push({label:'Back to Title',on:()=>go('title')});controls(defs);
     const km={'Escape':()=>go('title')};LEVELS.forEach((l,i)=>km[String(i+1)]=()=>startPractice(l));bindKeys(km);
     setTimeout(()=>{const b=document.querySelector('#controls .lvlbtn');if(b)b.focus()},0)},
