@@ -363,6 +363,36 @@ button:focus-visible,.keys summary:focus-visible{outline:4px solid var(--gold);o
   .toast .tp{font-size:13px}
   button.lvlbtn .sk{font-size:12px}
 }
+
+/* ================= Step 4: Friends and Teacher ================= */
+/* meters (info panel) */
+.rel{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;padding:6px 12px;background:var(--panel2);border-bottom:2px solid var(--line)}
+.rm{display:flex;align-items:center;gap:6px}
+.rm b{font-weight:400;font-size:8px;letter-spacing:.06em;color:var(--ink);min-width:7.5em}
+.pips{display:flex;gap:2px}
+.pip{width:9px;height:12px;background:var(--line);box-shadow:inset -2px -2px 0 rgba(0,0,0,.15)}
+.rm.friends .pip.on{background:#FF8FB1}
+.rm.teacher .pip.on{background:#FFC94A}
+.rm.bump .pips{animation:relBump .5s steps(4)}
+@keyframes relBump{0%,100%{transform:none}40%{transform:scale(1.18)}}
+/* reaction pop-up: sits over the objective/trust bar, beside the game screen, so it never covers play */
+.screenbar{position:relative}
+.react{position:absolute;left:0;top:0;width:100%;min-height:100%;z-index:4;display:flex;align-items:center;gap:10px;background:#0E1A47;color:#F4F6FF;border:4px solid #0E1A47;padding:6px 10px;box-shadow:inset 0 0 0 3px #FF8FB1,6px 6px 0 rgba(0,0,0,.25)}
+.react[hidden]{display:none}
+.react.teacher{box-shadow:inset 0 0 0 3px #FFC94A,6px 6px 0 rgba(0,0,0,.25)}
+.react.on{animation:pop .3s steps(4) both}
+.react svg{width:40px;height:40px;flex:none;image-rendering:pixelated;shape-rendering:crispEdges}
+.rtxt{display:flex;flex-direction:column;gap:4px;min-width:0}
+.rmsg{font-family:var(--read);font-weight:700;font-size:16px;line-height:1.25}
+.rdelta{font-weight:400;font-size:10px;letter-spacing:.04em;visibility:hidden}
+.react.friends .rdelta{color:#FF8FB1}
+.react.teacher .rdelta{color:#FFC94A}
+.react.delta .rdelta{visibility:visible;animation:pop .25s steps(3) both}
+@media (orientation:landscape) and (min-height:501px){.rmsg{font-size:clamp(16px,1.1vw,20px)}.react svg{width:48px;height:48px}.rm b{font-size:9px}.pip{width:11px;height:14px}}
+@media (orientation:landscape) and (max-height:500px){.rel{padding:4px 70px 4px 8px;gap:2px 10px}.rm b{min-width:0}.pip{width:7px;height:10px}.react svg{width:32px;height:32px}.hud .list{padding-right:6px}}
+@media (orientation:portrait){.rel{padding:3px 10px;gap:2px 12px}.pip{width:8px;height:9px}.rm b{font-size:7px;min-width:0}}
+.app:has(.lvlbtn) .rel{display:none}
+@media (prefers-reduced-motion: reduce){.react.on,.react.delta .rdelta,.rm.bump .pips{animation:none}}
 </style>
 </head>
 <body>
@@ -379,14 +409,48 @@ button:focus-visible,.keys summary:focus-visible{outline:4px solid var(--gold);o
     <details class="keys"><summary>Keys</summary><p><kbd>◀</kbd><kbd>▶</kbd> Walk <kbd>Space</kbd> Action <kbd>E</kbd> Answer the Signal <kbd>B</kbd> Bubble In <kbd>H</kbd> Raise Hand <kbd>0</kbd>–<kbd>4</kbd> Voice Level <kbd>1</kbd>–<kbd>3</kbd> Answer <kbd>L</kbd> Level Select (title)</p></details>
   </main>
   <aside class="side">
-    <div class="screenbar"><div class="objpin" id="objpin" role="status" aria-live="polite"><span class="pflag" aria-hidden="true"></span><span><b>OBJECTIVE</b><span class="ptxt">&nbsp;</span></span></div><div class="toast" id="toast" role="status" aria-live="polite"></div></div>
+    <div class="screenbar"><div class="objpin" id="objpin" role="status" aria-live="polite"><span class="pflag" aria-hidden="true"></span><span><b>OBJECTIVE</b><span class="ptxt">&nbsp;</span></span></div><div class="toast" id="toast" role="status" aria-live="polite"></div><div class="react" id="react" role="status" aria-live="polite" hidden></div></div>
     <section class="hud" id="hud" aria-label="Game info">
-      <div class="lvlrow"><div class="lvl" id="lvl"></div><button class="hudmore" id="hudmore" aria-expanded="false" aria-controls="hud">More</button></div><div class="obj" id="obj"></div><div class="list" id="list"></div><div class="msg" id="msg" aria-live="polite"></div>
+      <div class="lvlrow"><div class="lvl" id="lvl"></div><button class="hudmore" id="hudmore" aria-expanded="false" aria-controls="hud">More</button></div><div class="rel" id="rel" role="img"></div><div class="obj" id="obj"></div><div class="list" id="list"></div><div class="msg" id="msg" aria-live="polite"></div>
     </section>
     <section class="report" id="report" aria-label="End of game report" hidden></section>
   </aside>
 </div>
 <script>
+/* =====================================================================
+   TEXT: kid-facing words. Edit the wording here.
+   Every line should make sense to a 7-year-old reading alone.
+   {teacher} is replaced with teacherName, {n} with a number.
+   ===================================================================== */
+window.TEXT = {
+  teacherName: 'Mr. Campbell',
+
+  /* Friends and Teacher meters in the info panel */
+  meters: { friends: 'FRIENDS', teacher: 'TEACHER' },
+
+  /* After a slip: always a POSSIBILITY ("might"), never a certainty */
+  friends: {
+    signalLate: 'Some classmates might feel upset that the class had to wait.',
+    lineupSpot: 'Some classmates might feel upset that the line slowed down.',
+    hallwayPop: 'Some classmates might feel distracted by the noise in the hallway.',
+    gymVoice:   'Some classmates might feel upset that the class slowed down.',
+    gymLines:   'Some classmates might feel upset that the game had to stop.',
+    worldWrong: 'Some classmates might feel upset that the class slowed down.',
+    other:      'Some classmates might feel upset that the class slowed down.'
+  },
+  friendsDelta: '-{n} with friends',
+
+  /* After a good choice */
+  teacherSaw: '{teacher} saw you follow the expectations.',
+  teacherDelta: '+{n} with the teacher'
+};
+window.fillText = function (s, vars) {
+  return String(s).replace(/\{(\w+)\}/g, function (m, key) {
+    if (key === 'teacher') return TEXT.teacherName;
+    return vars && key in vars ? vars[key] : m;
+  });
+};
+
 window.PXCFG = {"W": 960, "H": 540, "k": 2, "u": 2, "hd": true, "label": ""};
 window.ART = (function () {
   const cfg = window.PXCFG;
@@ -608,15 +672,44 @@ const PRIV=[{n:'Control the Lights',s:'LIGHTS',lv:1},{n:'Choose Team Colours',s:
   {n:'Use the Whistle',s:'WHISTLE',lv:3},{n:'Pick the Cool-Down Game',s:'COOL',lv:3},{n:'Warm-Up Leader',s:'LEADER',lv:4}];
 const LVCOL={1:'#F5A04A',2:'#6FB3FF',3:'#F48FB1',4:'#FFC94A'},LVTH=[0,3,6,8,9];
 function trustLevel(n){return n>=9?4:n>=8?3:n>=6?2:n>=3?1:0}
-function resetTrust(){stats.trust={};stats.tcount=0;stats.stepped=0;toastQ.length=0;toastBusy=false;$('toast').className='toast';trustMini()}
+function resetTrust(){stats.trust={};stats.tcount=0;stats.stepped=0;toastQ.length=0;toastBusy=false;$('toast').className='toast';trustMini();resetRel()}
 function trustMini(){const n=stats.tcount||0;$('toast').innerHTML='<span class="mini"><span class="ml">TRUST LEVEL <b>'+trustLevel(n)+'</b> OF 4</span> <span class="ml">PRIVILEGES <b>'+n+'</b>/9</span></span>'}
 const toastQ=[];let toastBusy=false;
 function toast(t,p,l,col){toastQ.push([t,p,l,col]);if(!toastBusy)nextToast()}
-function nextToast(){const el=$('toast');if(!toastQ.length){toastBusy=false;el.className='toast';trustMini();return}toastBusy=true;const q=toastQ.shift();
+function nextToast(){const el=$('toast');if(!toastQ.length){toastBusy=false;el.className='toast';trustMini();return}toastBusy=true;
+  if(typeof reactBusy!=='undefined'&&reactBusy){_st(nextToast,300);return}/* let the Friends/Teacher reaction finish first */
+  const q=toastQ.shift();
   el.innerHTML='<span class="ti" style="background:'+q[3]+'"></span><span><div class="tt">'+q[0]+'</div><div class="tp">'+q[1]+'</div><div class="tl">'+q[2]+'</div></span>';
   el.className='toast';void el.offsetWidth;el.className='toast on';SFX.check();_st(function(){el.className='toast';_st(nextToast,250)},2300)}
 function earnTrust(id){if(stats.trust[id])return;stats.trust[id]='earned';const before=trustLevel(stats.tcount);stats.tcount=Math.min(9,stats.tcount+1);
-  const p=PRIV[stats.tcount-1],after=trustLevel(stats.tcount);toast('PRIVILEGE UNLOCKED',p.n,after>before?'TRUST LEVEL '+after+' REACHED!':'Trust Level '+after,LVCOL[p.lv])}
+  const p=PRIV[stats.tcount-1],after=trustLevel(stats.tcount);teacherReact();toast('PRIVILEGE UNLOCKED',p.n,after>before?'TRUST LEVEL '+after+' REACHED!':'Trust Level '+after,LVCOL[p.lv])}
+
+/* ---- Friends and Teacher meters + reactions (Step 4) ----
+   Slip (costs points, a heart or trust): friendsReact(key) -> upset classmate, "-1 with friends".
+   Good choice (earns trust):            teacherReact()     -> teacher, "+1 with the teacher".
+   Good choices never add to Friends. Wording lives in TEXT. */
+const REL_MAX=9;
+function resetRel(){stats.friends=REL_MAX;stats.teacher=0;reactGen++;reactQ.length=0;reactBusy=false;const el=$('react');el.hidden=true;el.className='react';renderRel()}
+function renderRel(bump){const pips=(n,on)=>{let h='';for(let i=0;i<REL_MAX;i++)h+='<span class="pip'+(i<on?' on':'')+'"></span>';return h};
+  const el=$('rel');el.innerHTML='<span class="rm friends'+(bump==='friends'?' bump':'')+'"><b>'+TEXT.meters.friends+'</b><span class="pips">'+pips(REL_MAX,stats.friends)+'</span></span>'+
+    '<span class="rm teacher'+(bump==='teacher'?' bump':'')+'"><b>'+TEXT.meters.teacher+'</b><span class="pips">'+pips(REL_MAX,stats.teacher)+'</span></span>';
+  el.setAttribute('aria-label','Friends '+stats.friends+' of '+REL_MAX+'. Teacher '+stats.teacher+' of '+REL_MAX+'.')}
+/* 12x12 pixel faces: [x,y,w,h,colour] */
+const FACES={
+  friends:[[1,1,10,11,'#0E1A47'],[2,4,8,7,'#E8B58A'],[2,2,8,2,'#5A3A22'],[2,4,1,2,'#5A3A22'],[9,4,1,2,'#5A3A22'],[3,5,2,1,'#0E1A47'],[7,5,2,1,'#0E1A47'],[4,6,1,1,'#0E1A47'],[7,6,1,1,'#0E1A47'],[8,7,1,1,'#6FB3FF'],[5,8,2,1,'#0E1A47'],[4,9,1,1,'#0E1A47'],[7,9,1,1,'#0E1A47']],
+  teacher:[[1,1,10,11,'#0E1A47'],[2,4,8,7,'#C98E63'],[2,2,8,2,'#1D3A8F'],[1,3,10,1,'#1D3A8F'],[4,6,1,1,'#0E1A47'],[7,6,1,1,'#0E1A47'],[4,8,1,1,'#0E1A47'],[7,8,1,1,'#0E1A47'],[5,9,2,1,'#0E1A47'],[8,10,2,1,'#FFC94A']]
+};
+function faceSVG(kind){return '<svg viewBox="0 0 12 12" aria-hidden="true">'+FACES[kind].map(r=>'<rect x="'+r[0]+'" y="'+r[1]+'" width="'+r[2]+'" height="'+r[3]+'" fill="'+r[4]+'"/>').join('')+'</svg>'}
+const reactQ=[];let reactBusy=false,reactGen=0;
+function friendsReact(key){reactQ.push({kind:'friends',msg:TEXT.friends[key]||TEXT.friends.other,n:1});if(!reactBusy)nextReact()}
+function teacherReact(){const last=reactQ[reactQ.length-1];if(last&&last.kind==='teacher')last.n++;else reactQ.push({kind:'teacher',n:1});if(!reactBusy)nextReact()}
+function nextReact(){const el=$('react');if(!reactQ.length){reactBusy=false;el.hidden=true;el.className='react';return}reactBusy=true;const r=reactQ.shift();
+  const line=r.kind==='teacher'?fillText(TEXT.teacherSaw):r.msg,delta=fillText(r.kind==='teacher'?TEXT.teacherDelta:TEXT.friendsDelta,{n:r.n});
+  el.innerHTML=faceSVG(r.kind)+'<span class="rtxt"><span class="rmsg">'+line+'</span><b class="rdelta">'+delta+'</b></span>';
+  el.className='react '+r.kind;el.hidden=false;void el.offsetWidth;el.classList.add('on');const gen=reactGen;
+  _st(function(){if(gen!==reactGen)return;el.classList.add('delta');if(r.kind==='teacher')stats.teacher=Math.min(REL_MAX,stats.teacher+r.n);else stats.friends=Math.max(0,stats.friends-r.n);renderRel(r.kind)},700);
+  _st(function(){if(gen!==reactGen)return;el.hidden=true;el.className='react';_st(function(){if(gen===reactGen)nextReact()},200)},2200)}
+resetRel();
 function missTrust(id){if(!stats.trust[id])stats.trust[id]='missed'}
 function stepDown(){const lv=trustLevel(stats.tcount);if(lv<=0)return;stats.tcount=LVTH[lv]-1;stats.stepped++;toast('STEPPED DOWN','Trust Level '+(lv-1),'Show you understand to climb back up','#C9CBD8')}
 function drawPoster(px,py){/* px,py in k units */const W0=132,H0=86;R(px*k-2,py*k-2,W0*k+4,H0*k+4,C.ol);R(px*k,py*k,W0*k,H0*k,'#F4F6FF');R(px*k,py*k,W0*k,14*k,'#0E1A47');
@@ -704,7 +797,7 @@ SCENES.homeroom={
     const self=this;setTimeout(()=>{self.phase='signal';self.t2=0;SFX.call();caption('Teacher','Flag in the Air!',true);
       hud('Level 1: Homeroom','The teacher gave the signal. Answer it!');msg('Answer the signal and look at the teacher.');
       controls([{label:'Eyes Over There!',big:true,on:()=>self.respond()}]);bindKeys({e:()=>self.respond(),' ':()=>self.respond()})},900)},
-  respond(){if(this.phase!=='signal')return;this.phase='answered';SFX.answer();if(this.t2<=3)earnTrust('signal');else missTrust('signal');P.look=1;caption('Class','Eyes Over There!',true);addPts(5,240,150);controls([]);bindKeys({});
+  respond(){if(this.phase!=='signal')return;this.phase='answered';SFX.answer();if(this.t2<=3)earnTrust('signal');else{missTrust('signal');friendsReact('signalLate')}P.look=1;caption('Class','Eyes Over There!',true);addPts(5,240,150);controls([]);bindKeys({});
     const self=this;setTimeout(()=>{SFX.objective();caption('','New Objective: Line Up',true);
       showCard('<div class="flagrow"><span class="flag" aria-hidden="true"></span><div><div class="big">NEW OBJECTIVE!</div><div class="small">Line Up at the Door</div></div></div>',2200,'',()=>{
         self.phase='walk';hud('Level 1: Homeroom','Objective: Walk to the door.');msg('Hold ▶ to walk to the door.');caption('','Walk to the Door');controls([],true)})},900)},
@@ -726,7 +819,7 @@ SCENES.lineup={
   renderList(){const c=this.c,it=(on,t)=>'<span class="chk"><span class="box'+(on?' on':'')+'"></span>'+t+'</span>';list(it(c.pencil,'1. Pencil Form')+it(c.face,'2. Facing Forward')+it(c.bubble,'3. Quiet Body (Bubbles)'))},
   btns(){const s=this;controls([{label:'Pencil Form',on:()=>s.act('pencil')},{label:'Face Forward',on:()=>s.act('face')},{label:'Bubble In',on:()=>s.act('bubble')}],true);
     bindKeys({p:()=>s.act('pencil'),f:()=>s.act('face'),b:()=>s.act('bubble')})},
-  act(key){if(!this.arrived||this.leaving||this.c[key])return;if(Math.abs(P.x-150)>8){this.err=true;msg('Get back on your spot first.');SFX.bad();return}
+  act(key){if(!this.arrived||this.leaving||this.c[key])return;if(Math.abs(P.x-150)>8){if(!this.err)friendsReact('lineupSpot');this.err=true;msg('Get back on your spot first.');SFX.bad();return}
     this.c[key]=true;
     if(key==='pencil'){P.arms='down';SFX.check();msg('Pencil form: tall and still, arms by your sides.')}
     if(key==='face'){P.look=1;SFX.check();msg('Facing forward, eyes on the door.')}
@@ -754,7 +847,7 @@ SCENES.hallway={
   update(dt){if(this.done)return;
     if(!this.popped){const d=moveP(dt,80,40,700);if(d>0)this.meter-=dt*13;
       if(this.meter<=0){this.meter=0;this.popped=true;P.puff=0;stats.pops++;P.walking=false;SFX.popped();$('voiceN').textContent='1';const lost=Math.min(2,stats.quiet);stats.quiet-=lost;
-        addPts(-lost,P.x,150);$('quietN').textContent=stats.quiet;loseHeart(0.5);msg('Your bubble popped! Slip: -1/2 heart'+(lost?', -'+lost+' points':'')+'. Tap Bubble in to put it back.')}}
+        addPts(-lost,P.x,150);$('quietN').textContent=stats.quiet;loseHeart(0.5);friendsReact('hallwayPop');msg('Your bubble popped! Slip: -1/2 heart'+(lost?', -'+lost+' points':'')+'. Tap Bubble in to put it back.')}}
     else P.walking=false;
     $('bub').style.width=Math.max(0,this.meter)+'%';
     if(P.x>=700){this.done=true;P.walking=false;SFX.check();caption('','You Made It to the Gym!',true);
@@ -786,14 +879,14 @@ SCENES.gym={
     const s=this;controls([0,1,2,3,4].map(n=>({label:'Voice '+n,on:()=>s.voice(n)})).concat([{label:'Raise Hand',on:()=>s.raise()},{label:'Pass',id:'bPass',disabled:true,on:()=>s.pass()}]),true);
     bindKeys({'0':()=>s.voice(0),'1':()=>s.voice(1),'2':()=>s.voice(2),'3':()=>s.voice(3),'4':()=>s.voice(4),h:()=>s.raise(),' ':()=>s.pass()})},
   light(L,on,note){if(this.s[L]===on)return;this.s[L]=on;if(on){SFX.check();refillHeart(0.5);if(note){msg(note);caption('',note)}}champs(this.s,6)},
-  voice(n){if(this.finished)return;if(n===2)this.light('C',true,'C: Voice 2, just like the sign says.');else{SFX.bad();this.vbad=true;loseHeart(0.5);msg('Slip: -1/2 heart. Check the sign on the wall: what voice level is this level?')}},
+  voice(n){if(this.finished)return;if(n===2)this.light('C',true,'C: Voice 2, just like the sign says.');else{SFX.bad();this.vbad=true;loseHeart(0.5);friendsReact('gymVoice');msg('Slip: -1/2 heart. Check the sign on the wall: what voice level is this level?')}},
   raise(){if(this.finished)return;this.hand=1.6;P.arms='hand';this.light('H',true,'H: You raised your hand. That’s how you get help.')},
   pass(){if(this.finished||this.ball.st!=='feet')return;if(!this.s.A){msg('First dribble the ball to the cone.');SFX.bad();return}
     this.ball.st='pass';this.ball.t=0;this.ball.from=this.ball.x;SFX.kick();this.kickT=0.35;P.look=-1;setDisabled('bPass',true)},
   update(dt){if(this.hand>0){this.hand-=dt;if(this.hand<=0)P.arms='down'}this.kickT=Math.max(0,this.kickT-dt);
     if(!this.finished)moveP(dt,80,10,470);if(P.walking&&this.hand>0){this.hand=0;P.arms='down'}
     const inside=P.x>=40&&P.x<=440;
-    if(!inside&&!this.out){this.out=true;this.outN++;this.lbad=true;SFX.bad();if(this.outN===1){msg('M: Stay inside the lines! That was your warning. Walk back in.');caption('','M: Stay Inside the Lines!',true)}else{loseHeart(1);msg('Critical hit: you left the lines after a warning. -1 heart. Walk back in.');caption('','Critical Hit! -1 Heart',true)}}
+    if(!inside&&!this.out){this.out=true;this.outN++;this.lbad=true;SFX.bad();friendsReact('gymLines');if(this.outN===1){msg('M: Stay inside the lines! That was your warning. Walk back in.');caption('','M: Stay Inside the Lines!',true)}else{loseHeart(1);msg('Critical hit: you left the lines after a warning. -1 heart. Walk back in.');caption('','Critical Hit! -1 Heart',true)}}
     if(inside&&this.out){this.out=false;msg('Back inside the lines.');caption('','Back Inside the Lines')}
     const b=this.ball;
     if(b.st==='feet'){b.x=P.x+(P.look<0?-18:22);b.y=GY-5*k}
@@ -850,7 +943,7 @@ SCENES.world2={
       if(n===3){this.gate=true;hud('World 2: The Construct','Objective: All three keys! Walk to the Boss Gate.')}
       else hud('World 2: The Construct','Objective: '+(3-n)+' more key'+(3-n>1?'s':'')+'. Watch the world fill in.');
       this.walkControls()}
-    else{SFX.bad();this.wrong[i]=true;setDisabled('ans'+j,true);loseHeart(0.5);msg('Not quite. Slip: -1/2 heart. Think about what stays true, then try again.')}},
+    else{SFX.bad();this.wrong[i]=true;setDisabled('ans'+j,true);loseHeart(0.5);friendsReact('worldWrong');msg('Not quite. Slip: -1/2 heart. Think about what stays true, then try again.')}},
   finish(){this.mode='done';SFX.success();P.walking=false;P.arms='cheer';controls([]);bindKeys({});caption('','Boss Gate Unlocked!',true);hud('World 2 Complete','The Boss Gate is open…');list('');msg('');
     showCard('<div class="big">BOSS GATE</div><div class="small">Physical · Information · Emotional</div>',1900,'float',()=>go('boss'))},
   update(dt){for(let i=0;i<3;i++)if(this.got[i])this.fade[i]=Math.min(1,this.fade[i]+dt*0.8);
@@ -896,7 +989,7 @@ SCENES.practiceDone={
   update(){},
   draw(){SCENES.clear.draw()}
 };
-const TEACHER_NAME='Mr. Campbell';
+const TEACHER_NAME=TEXT.teacherName;
 SCENES.report={
   enter(){const n=stats.tcount,lv=trustLevel(n);hud('Your Report','What you learned, what you earned, and how to earn more.');list('');msg('');caption('','Game Complete!',true);SFX.success();
     const learned=['Signals mean stop, look and listen, right away.','Lines and hallways have expectations: pencil form, facing forward, bubble in.','C-H-A-M-P-S is how you’re successful in PE.','Some things stay true: gravity, promises and feelings.','The boss fight: teach the class C-H-A-M-P-S. The early levels prepared you to do '+TEACHER_NAME+'’s job.'];
