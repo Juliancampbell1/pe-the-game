@@ -1,3 +1,4 @@
 # Changelog
 
 - **Step 1: Remove unused code.** Removed leftover drawing helpers from the old video version (`champHud`, `banner`, `bigText`, `blit`, `scaled`, `panel`, `key`, `wrap`, `label`, `getFx` and the canvas `caption`). Nothing visible changes.
+- **Step 2: Whole game fits the screen.** No page scrolling during play on phone, tablet, laptop or desktop. Laptops and desktops get a side column for the objective, trust and level info, with the keyboard keys folded into a small "Keys" button. Phones in portrait get the controls in the bottom thumb zone and a "More" button for the level name and full instructions. Phones in landscape play like a handheld, with the arrows on the game screen. Title and other cards now size from the game screen, so they never get cut off. Only the end report scrolls, inside its own panel.
