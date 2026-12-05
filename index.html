@@ -434,6 +434,14 @@ button:focus-visible,.keys summary:focus-visible{outline:4px solid var(--gold);o
 }
 @media (max-width:380px){.ciq{font-size:18px}.ci button.ca{font-size:16px}.cibox{padding:12px 12px 14px}}
 @media (prefers-reduced-motion: reduce){.cibox,.cibar i.new{animation:none}}
+
+/* ================= Step 6: end report trust progress ================= */
+/* the main (green) button gets its own full row when the controls are a grid, so its label never squeezes */
+.acts button.go{grid-column:1/-1}
+.report .close{display:flex;flex-direction:column;gap:8px}
+.report .close h3{margin-bottom:2px}
+.report .close p{margin:0;font-family:var(--read);font-size:16px;line-height:1.35}
+.report .close.leader .cibar i{box-shadow:inset -2px -2px 0 rgba(0,0,0,.15),0 0 0 2px #FFC94A}
 </style>
 </head>
 <body>
@@ -503,6 +511,29 @@ window.TEXT = {
   keepPlaying: 'Keep playing',
   trustLabel: 'TRUST LEVEL {n} OF 4',
   privLabel: 'PRIVILEGES {n}/9',
+
+  /* ---------------------------------------------------------------
+     FUTURE-SELF ENDING (Step 6): only when a student finishes the game
+     at Trust Level 4 (all 9 privileges). A rare ending for steady,
+     everyday choices. Keep it calm: it is not a prize.
+     --------------------------------------------------------------- */
+  ending: {
+    intro:   'This is you, a little older.',
+    placing: '{teacher} places the whistle over you.',
+    title:   'Leader-level trust.',
+    meaning: "Your steady choices grew {teacher}'s trust in you.",
+    skip:    'Skip',
+    next:    'See my report'
+  },
+
+  /* End report: how close the student got to Leader-level trust */
+  report: {
+    leaderTitle: 'LEADER-LEVEL TRUST',
+    leader:      "You have all 9 privileges. Your steady choices grew {teacher}'s trust in you.",
+    closeTitle:  'HOW CLOSE YOU GOT',
+    close:       'You have {n} of 9 privileges. {left} more would reach Leader-level trust.',
+    closeTip:    'The trust moments below with an open box are the ones to work on.'
+  },
 
   checkins: {
     homeroom: {
@@ -1237,6 +1268,10 @@ SCENES.report={
     const missed=TRUST.filter(t=>stats.trust[t.id]!=='earned');
     let h='<h2>Your Report</h2>';
     h+='<div class="stats"><span class="stat">Trust Level '+lv+' of 4</span><span class="stat">Privileges '+n+' of 9</span><span class="stat">Hearts '+stats.hearts+' of '+stats.maxHearts+'</span><span class="stat">Points '+stats.points+'</span></div>';
+    {let cells='';for(let i=0;i<9;i++)cells+='<i'+(i<n?' style="background:'+LVCOL[PRIV[i].lv]+'"':'')+'></i>';
+      const bar='<div class="cibar" role="img" aria-label="'+n+' of 9 privileges">'+cells+'</div>';
+      if(lv>=4)h+='<div class="close leader"><h3>'+TEXT.report.leaderTitle+'</h3>'+bar+'<p>'+fillText(TEXT.report.leader)+'</p></div>';
+      else h+='<div class="close"><h3>'+TEXT.report.closeTitle+'</h3>'+bar+'<p>'+fillText(TEXT.report.close,{n:n,left:9-n})+' '+fillText(TEXT.report.closeTip)+'</p></div>'}
     h+='<div><h3>WHAT YOU LEARNED</h3><ul>'+learned.map(x=>'<li class="ok">'+x+'</li>').join('')+'</ul></div>';
     h+='<div><h3>PRIVILEGES EARNED</h3><div class="chips">'+(earnedP.length?earnedP.map(p=>'<span class="chip" style="background:'+LVCOL[p.lv]+'">LV'+p.lv+' · '+p.n+'</span>').join(''):'<span class="chip lock">None yet. Every level is a new chance.</span>')+'</div></div>';
     if(lockedP.length)h+='<div><h3>PRIVILEGES STILL LOCKED</h3><div class="chips">'+lockedP.map(p=>'<span class="chip lock">LV'+p.lv+' · '+p.n+'</span>').join('')+'</div></div>';
@@ -1252,6 +1287,52 @@ SCENES.report={
   update(){},
   draw(){SCENES.clear.draw();drawPoster(174,20)}
 };
+/* ---- Future-self ending (Step 6) ----
+   Plays after the boss cutscene only when the student finishes at Trust Level 4 (all 9 privileges).
+   The student's future self (same character, a little older, standing tall) and the teacher,
+   who places the whistle over them like a medal. Wording lives in TEXT.ending.
+   Teacher preview (does not touch the student's game): open the page with #preview-ending. */
+let previewEnding=false;
+SCENES.future={
+  noPin:true,
+  enter(){this.sp=[];this.fired={};this.done=false;P.puff=0;
+    hud(TEXT.ending.title.replace(/\.$/,''),fillText(TEXT.ending.intro));list('');msg('');caption('',fillText(TEXT.ending.intro),true);
+    const s=this;controls([{label:fillText(TEXT.ending.skip),on:()=>s.finish()}]);bindKeys({'Escape':()=>s.finish()})},
+  once(id,fn){if(!this.fired[id]){this.fired[id]=true;fn()}},
+  finish(){if(this.done)return;this.done=true;if(previewEnding){previewEnding=false;go('title')}else go('report')},
+  update(dt){const s=this;
+    if(T>2.6)this.once('placing',()=>caption('',fillText(TEXT.ending.placing),true));
+    if(T>4.5)this.once('on',()=>{SFX.whistle();for(let i=0;i<26;i++){const a=Math.random()*Math.PI*2,v=60+Math.random()*120;s.sp.push({x:420,y:370,vx:Math.cos(a)*v,vy:Math.sin(a)*v-80,t:0,life:0.7+Math.random()*0.6,c:i%2?'#FFC94A':'#FFFFFF'})}});
+    if(T>5.4)this.once('line',()=>{SFX.objective();caption('',fillText(TEXT.ending.meaning),true);hud(TEXT.ending.title.replace(/\.$/,''),fillText(TEXT.ending.meaning));
+      controls([{label:fillText(TEXT.ending.next),big:true,on:()=>s.finish()}]);bindKeys({'Enter':()=>s.finish(),' ':()=>s.finish(),'Escape':()=>s.finish()});
+      setTimeout(()=>{const b=document.querySelector('#controls .go');if(b)b.focus()},0)});
+    for(let i=this.sp.length-1;i>=0;i--){const p=this.sp[i];p.t+=dt;if(p.t>p.life){this.sp.splice(i,1);continue}p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=260*dt}},
+  draw(){const t=T,SX=420;
+    /* camera: close on the student and teacher so the moment reads on a phone */
+    R(0,0,W,H,'#060A1E');g.save();const z=1.55;g.translate(W/2,H/2);g.scale(z,z);g.translate(-455,-(GY-90));
+    A.gymBg(FY);g.fillStyle='rgba(14,26,71,0.38)';g.fillRect(-200,-200,W+400,H+400);
+    /* warm light on the student */
+    const pool=g.createRadialGradient(SX+40,GY-60,20,SX+40,GY-60,240);pool.addColorStop(0,'rgba(255,224,138,0.45)');pool.addColorStop(1,'rgba(255,224,138,0)');g.fillStyle=pool;g.fillRect(-200,-200,W+400,H+400);
+    /* classmates, calm, looking on */
+    A.kid(Object.assign({},K.a,{x:245,y:GY,look:1}));A.kid(Object.assign({},K.c,{x:680,y:GY,look:-1}));A.kid(Object.assign({},K.b,{x:728,y:GY+6,look:-1}));
+    /* teacher walks in, raises the whistle, then lowers it over the student */
+    const TX=515;let tx=TX,tw=false;if(t<0.6)tx=900;else if(t<2.4){tx=lerp(900,TX,ease((t-0.6)/1.8));tw=true}
+    A.kid(Object.assign({},K.teacher,{x:tx,y:GY,look:-1,walking:tw,phase:tx/6,arms:t>=2.5&&t<4.9?'cheer':'down'}));
+    /* future self: the same character, a little older (taller), standing tall */
+    const me3=A.kid(Object.assign({},K.me,{x:SX,y:GY,scale:1.22,look:t<2.4?0:(t<4.6?1:0),arms:'down'}));
+    /* whistle on a lanyard: held up, lowered over the head, rests on the chest like a medal */
+    if(t>=2.5){const neck=me3.fy+5*2.44+2,top0=me3.top-26;const q=ease(Math.min(1,Math.max(0,(t-3.0)/1.4)));
+      const cx=lerp(tx-30,SX,q),ty=lerp(top0,neck,q),wdt=16;
+      if(q<1){R(cx-wdt-1,ty-4,wdt*2+2,4,C.ol);R(cx-wdt,ty-3,wdt*2,2,'#FF4D6D')}
+      g.strokeStyle=C.ol;g.lineWidth=4;g.beginPath();g.moveTo(cx-wdt,ty-2);g.lineTo(cx,ty+30);g.lineTo(cx+wdt,ty-2);g.stroke();
+      g.strokeStyle='#FF4D6D';g.lineWidth=2;g.beginPath();g.moveTo(cx-wdt,ty-2);g.lineTo(cx,ty+30);g.lineTo(cx+wdt,ty-2);g.stroke();
+      R(cx-10,ty+28,20,11,C.ol);R(cx-9,ty+29,18,9,'#C9CBD8');R(cx-9,ty+29,18,3,'#FFFFFF');R(cx+6,ty+29,6,4,C.ol)}
+    this.sp.forEach(p=>{g.globalAlpha=Math.max(0,1-p.t/p.life);R(p.x,p.y,2*k,2*k,p.c)});g.globalAlpha=1;g.restore();
+    /* the line, in the pixel font, once the whistle is on */
+    if(t>5.2){const a=Math.min(1,(t-5.2)/0.6);g.globalAlpha=a;/* on the floor, below their feet: phones in landscape show the caption over the top of the screen */
+      R(0,218*k,W,40*k,'rgba(14,26,71,0.86)');R(0,218*k,W,2*k,'#FFC94A');R(0,256*k,W,2*k,'#FFC94A');
+      A.txt(g,TEXT.ending.title.toUpperCase(),W/2,230*k,15*k,'#FFC94A','center',C.ol);g.globalAlpha=1}}
+};
 const STARS=[];(function(){let a=7;const r=()=>{a=(a*16807)%2147483647;return a/2147483647};for(let i=0;i<70;i++)STARS.push([80+r()*800,-700+r()*660,r()<0.25?2*k:k,r()*6])})();
 const ease=t=>t<=0?0:t>=1?1:t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
 const lerp=(a,b,t)=>a+(b-a)*t;
@@ -1261,7 +1342,7 @@ SCENES.boss={
     const s=this;controls([{label:'Skip',on:()=>s.end()}]);bindKeys({'Escape':()=>s.end(),'Enter':()=>s.end()})},
   once(id,fn){if(!this.fired[id]){this.fired[id]=true;fn()}},
   burst(x,y,n,cols,spd){for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,v=(0.4+Math.random())*spd;this.sp.push({x:x,y:y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-spd*0.3,t:0,life:0.8+Math.random()*0.7,c:cols[i%cols.length],sz:(1+Math.floor(Math.random()*2))*k})}},
-  end(){if(this.ended)return;this.ended=true;go(practice?'title':'report')},
+  end(){if(this.ended)return;this.ended=true;go(practice?'title':(trustLevel(stats.tcount||0)>=4?'future':'report'))},
   update(dt){
     if(T>2.4)this.once('tmove',()=>{caption('','Mr. Campbell Steps Aside…'.replace('Mr. Campbell',TEACHER_NAME))});
     if(T>4.6)this.once('spot',()=>{SFX.boom()});
@@ -1343,7 +1424,7 @@ function drawTarget(){const tg=scene.target&&scene.target();if(!tg)return;const 
 let last=performance.now();
 function frame(now){const dt=ciOpen?0:Math.min(0.05,(now-last)/1000);last=now;/* check-in open: clock, movement and timers stay frozen */
   if(!ciOpen){T+=dt;scene.update(dt)}g.setTransform(1,0,0,1,0,0);scene.draw();drawTarget();idleT=P.walking||ciOpen?0:idleT+dt;if(idleT>8&&curPin&&!scene.noPin){idleT=0;const pe=$('objpin');pe.classList.remove('nudge');void pe.offsetWidth;pe.classList.add('nudge');caption('','Objective: '+curPin)}drawFloats(dt,scene===SCENES.hallway?(SCENES.hallway.cam||0):0);requestAnimationFrame(frame)}
-renderHearts();trustMini();(document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()).then(()=>{go('title');requestAnimationFrame(frame)});
+renderHearts();trustMini();(document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()).then(()=>{if(location.hash==='#preview-ending'){previewEnding=true;go('future')}else go('title');requestAnimationFrame(frame)});
 })();
 
 </script>
