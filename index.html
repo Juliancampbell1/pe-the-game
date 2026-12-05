@@ -271,56 +271,16 @@ window.ART = (function () {
   }
   function cone(x, FY) { for (let i = 0; i < 14; i++) { const w = (3 + i * 0.7) * k; R(x - w, FY - 14 * k + i * k, w * 2, k, i > 5 && i < 8 ? C.snow : (i % 1 ? C.limeD : C.lime)); } R(x - 9 * k, FY, 18 * k, 2 * k, C.limeD); if (hd) R(x - 2 * k, FY - 12 * k, k, 8 * k, C.limeL); }
   function ball(x, y) { ell(x, y, 5 * k + 1, 5 * k + 1, C.ol); ell(x, y, 5 * k, 5 * k, C.snow); ell(x + k, y + k, 2 * k, 2 * k, C.ground); if (hd) { R(x - 3 * k, y - 3 * k, k, k, '#FFFFFF'); R(x - 4 * k, y + 2 * k, k, k, C.ground); R(x + 3 * k, y - 3 * k, k, k, C.ground); } }
-  function wrap(fx, s, x, y, size, color, maxW, lh) {
-    fx.font = size + 'px ' + FONT; const words = s.split(' '); let line = '', yy = y;
-    for (const wd of words) { const tst = line ? line + ' ' + wd : wd; if (fx.measureText(tst).width > maxW && line) { txt(fx, line, x, yy, size, color); line = wd; yy += lh; } else line = tst; }
-    if (line) txt(fx, line, x, yy, size, color); return yy + lh;
-  }
-  function key(fx, x, y, L, on) { fx.fillStyle = on === false ? 'rgba(0,0,0,0)' : C.pink; fx.fillRect(x, y, 52, 52); if (on === false) { fx.strokeStyle = C.snow; fx.lineWidth = 4; fx.strokeRect(x + 2, y + 2, 48, 48); } txt(fx, L, x + 26, y + 13, 26, on === false ? C.snow : C.ol, 'center'); }
-  function scaled(fx, x, y, w, h, sc, fn) { if (sc <= 0) return; fx.save(); fx.translate(x + w / 2, y + h / 2); fx.scale(sc, sc); fx.translate(-(x + w / 2), -(y + h / 2)); fn(); fx.restore(); }
-  function champHud(fx, sc, lit) {
-    const P = [
-      [40, 40, 440, 130, function (x, y) { txt(fx, 'LEVEL 2', x + 36, y + 34, 20, C.lime); txt(fx, 'PE: Soccer', x + 36, y + 74, 30, C.snow); }],
-      [40, 210, 520, 150, function (x, y) { key(fx, x + 32, y + 32, 'C'); txt(fx, 'VOICE 2', x + 104, y + 36, 20, C.lime); for (let i = 0; i < 4; i++) { fx.fillStyle = i < 2 ? C.lime : 'rgba(0,0,0,0)'; fx.fillRect(x + 104 + i * 90, y + 78, 78, 28); fx.strokeStyle = C.snow; fx.lineWidth = 4; fx.strokeRect(x + 106 + i * 90, y + 80, 74, 24); } }],
-      [40, 900, 560, 140, function (x, y) { key(fx, x + 32, y + 44, 'H'); txt(fx, 'HINT', x + 104, y + 34, 20, C.lime); txt(fx, 'Raise your hand', x + 104, y + 74, 22, C.snow); }],
-      [1300, 40, 580, 190, function (x, y) { key(fx, x + 32, y + 32, 'A'); txt(fx, 'OBJECTIVE', x + 104, y + 34, 20, C.lime); wrap(fx, 'Dribble to the cone, then pass to your partner', x + 104, y + 74, 20, C.snow, 440, 32); }],
-      [1440, 900, 440, 140, function (x, y) { key(fx, x + 32, y + 44, 'M'); txt(fx, 'MAP', x + 104, y + 34, 20, C.lime); txt(fx, 'Inside the lines', x + 104, y + 74, 20, C.snow); }],
-      [40, 380, 520, 130, function (x, y) { key(fx, x + 32, y + 38, 'P'); txt(fx, 'PLAYER MODE', x + 104, y + 34, 20, C.lime); txt(fx, 'Co-op: P1 + P2', x + 104, y + 74, 22, C.snow); }],
-      [520, 40, 740, 190, function (x, y) { key(fx, x + 32, y + 32, 'S'); txt(fx, 'SUCCESS', x + 104, y + 34, 20, C.lime); txt(fx, 'Follow C-H-A-M-P', x + 104, y + 70, 22, C.snow); if (lit) 'CHAMP'.split('').forEach(function (L, i) { key(fx, x + 104 + i * 66, y + 112, L, !!lit[i]); }); }]
-    ];
-    P.forEach(function (p, i) { scaled(fx, p[0], p[1], p[2], p[3], sc[i], function () { panel(fx, p[0], p[1], p[2], p[3], i === 6 || i === 0 || i === 3 ? C.pink : C.snow); p[4](p[0], p[1]); }); });
-  }
-  function banner(fx, title, sub, sc) { scaled(fx, 460, 330, 1000, 300, sc, function () { fx.fillStyle = 'rgba(0,0,0,0.25)'; fx.fillRect(470, 340, 1000, 300); fx.fillStyle = C.pink; fx.fillRect(460, 330, 1000, 300); fx.strokeStyle = C.snow; fx.lineWidth = 8; fx.strokeRect(464, 334, 992, 292); txt(fx, title, 1000, 400, 56, C.ol, 'center'); txt(fx, sub, 1000, 510, 34, C.ol, 'center'); fx.fillStyle = C.ol; fx.fillRect(510, 370, 10, 220); for (let i = 0; i < 10; i++) { fx.fillStyle = C.lime; fx.fillRect(520, 376 + i * 9, 80 - Math.abs(i - 4.5) * 14, 9); } }); }
-  function bigText(fx, s, y, size, color, sc) { scaled(fx, 160, y - size, 1600, size * 2, sc, function () { txt(fx, s, 960, y - size / 2, size, color, 'center', C.ol); }); }
   function stars(t, seed) { let a = seed | 0; const rnd = function () { a = (a + 0x6D2B79F5) | 0; let q = Math.imul(a ^ (a >>> 15), 1 | a); q = (q + Math.imul(q ^ (q >>> 7), 61 | q)) ^ q; return ((q ^ (q >>> 14)) >>> 0) / 4294967296; };
     for (let i = 0; i < 46; i++) { const x = rnd() * W, y0 = rnd() * H, sp = 6 + rnd() * 14, sz = rnd() < 0.3 ? 2 * k : k, yy = ((y0 - t * sp * k) % H + H) % H; if (Math.sin(t * 1.7 + i) > -0.3) R(x, yy, sz, sz, rnd() < 0.25 ? C.lime : (rnd() < 0.5 ? C.pink : C.snow)); } }
   function flag(x, y, t) { R(x, y - 18 * k, k, 20 * k, C.snow); for (let i = 0; i < 8; i++) { const off = Math.round(Math.sin(t * 10 + i * 0.8)) * k; R(x + k, y - 18 * k + i * k + off, (11 - Math.abs(i - 3.5) * 2) * k, k, i % 4 === 0 && hd ? C.pinkL : C.pink); } }
-  function caption(fx, who, line, y, lvl) {
-    const big = lvl === 2, size = big ? 38 : 28, pad = big ? 26 : 18, h = size + pad * 2;
-    if (y + h > 1064) y = 1064 - h;
-    fx.font = size + 'px ' + FONT; const full = (who ? who + ': ' : '') + line, w = Math.min(1840, fx.measureText(full).width + pad * 3), x = 960 - w / 2;
-    const bg = big ? (who === 'Teacher' ? C.pink : (who === 'Class' ? C.lime : C.snow)) : 'rgba(14,26,71,0.94)';
-    const ink = big ? C.ol : C.snow, lab = big ? C.ol : C.lime;
-    fx.fillStyle = 'rgba(0,0,0,0.3)'; fx.fillRect(x + 10, y + 10, w, h);
-    fx.fillStyle = bg; fx.fillRect(x, y, w, h); fx.strokeStyle = big ? C.ol : C.snow; fx.lineWidth = big ? 8 : 5; fx.strokeRect(x + fx.lineWidth / 2, y + fx.lineWidth / 2, w - fx.lineWidth, h - fx.lineWidth);
-    let xx = x + pad * 1.5; if (who) { txt(fx, who + ':', xx, y + pad, size, lab); fx.font = size + 'px ' + FONT; xx += fx.measureText(who + ': ').width; }
-    txt(fx, line, xx, y + pad, size, ink);
-  }
-  function blit(fx, cx, cy, z) {
-    const vw = W / z, vh = H / z;
-    const sx = Math.max(0, Math.min(W - vw, cx - vw / 2)), sy = Math.max(0, Math.min(H - vh, cy - vh / 2));
-    fx.imageSmoothingEnabled = false; fx.drawImage(cv, sx, sy, vw, vh, 0, 0, 1920, 1080);
-  }
   const FONT = '"Press Start 2P", monospace';
-  function panel(fx, x, y, w, h, edge) { fx.fillStyle = 'rgba(0,0,0,0.25)'; fx.fillRect(x + 8, y + 8, w, h); fx.fillStyle = 'rgba(14,26,71,0.92)'; fx.fillRect(x, y, w, h); fx.strokeStyle = edge || C.snow; fx.lineWidth = 6; fx.strokeRect(x + 3, y + 3, w - 6, h - 6); }
   function txt(fx, s, x, y, size, color, align, shadow) {
     fx.font = size + 'px ' + FONT; fx.textAlign = align || 'left'; fx.textBaseline = 'top';
     if (shadow) { fx.fillStyle = shadow; fx.fillText(s, x + size * 0.07, y + size * 0.07); }
     fx.fillStyle = color; fx.fillText(s, x, y);
   }
-  function getFx(kit) { const f = kit.fx; return f && f.getContext ? f.getContext('2d') : f; }
-  function label(fx) { if (cfg.label) txt(fx, cfg.label, 960, 56, 18, C.snow, 'center', C.ol); }
-  return { cfg, W, H, k, u, hd, g, cv, C, SK, KIDS, WOOD, flag, caption, R, ell, limb, rrect, dith, ring, kid, blit, panel, txt, wrap, key, scaled, champHud, banner, bigText, stars, room, gymBg, cone, ball, getFx, label, FONT };
+  return { cfg, W, H, k, u, hd, g, cv, C, SK, KIDS, WOOD, flag, R, ell, limb, rrect, dith, ring, kid, txt, stars, room, gymBg, cone, ball, FONT };
 })();
 
 (function(){
