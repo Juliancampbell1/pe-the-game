@@ -18,11 +18,6 @@ body{background-color:var(--page);background-image:radial-gradient(var(--dot) 1.
 /* One-screen app shell: everything fits in 100dvh, nothing scrolls except the end report */
 .app{height:100vh;height:100dvh;margin:0 auto;gap:8px;padding:calc(env(safe-area-inset-top,0px) + 8px) calc(env(safe-area-inset-right,0px) + 8px) calc(env(safe-area-inset-bottom,0px) + 8px) calc(env(safe-area-inset-left,0px) + 8px)}
 .stagebox{container-type:size;display:flex;align-items:center;justify-content:center;padding:6px 12px 12px 6px;min-height:0;min-width:0}
-.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:var(--deep);color:#F4F6FF;padding:12px 14px;border:4px solid #0E1A47;box-shadow:inset 0 0 0 3px #2B4CB0,6px 6px 0 rgba(0,0,0,.22)}
-.top h1{margin:0;font-size:clamp(12px,2.4vw,18px);font-weight:400;display:flex;align-items:center;gap:12px;letter-spacing:.02em}
-.logo-flag{width:18px;height:26px;border-left:4px solid #F4F6FF;position:relative;flex-shrink:0}
-.logo-flag::after{content:"";position:absolute;left:0;top:0;width:16px;height:14px;background:#7CE07A;clip-path:polygon(0 0,100% 50%,0 100%)}
-.ver{color:#0E1A47;background:#7CE07A;padding:.2em .4em;font-size:.8em;box-shadow:inset -2px -2px 0 rgba(0,0,0,.2)}
 .pts{margin-left:auto;font-size:12px;background:#FFC94A;color:#0E1A47;padding:8px 12px 8px 34px;position:relative;box-shadow:inset -3px -3px 0 rgba(0,0,0,.2),inset 3px 3px 0 rgba(255,255,255,.35)}
 .pts::before{content:"";position:absolute;left:10px;top:50%;width:14px;height:14px;margin-top:-7px;background:#FFF2C4;border:3px solid #B9852E;border-radius:50%}
 #screen{position:relative;flex:none;width:min(100cqw,100cqh * 16 / 9);aspect-ratio:16/9;container-type:inline-size;background:var(--cobalt);border:4px solid #0E1A47;box-shadow:0 0 0 3px #F4F6FF,0 0 0 6px #0E1A47,6px 6px 0 6px rgba(0,0,0,.2);overflow:hidden}
@@ -149,25 +144,19 @@ button.lvlbtn b{display:block;color:var(--cobalt);font-weight:400;margin-bottom:
 .controls{order:6;display:flex;flex-direction:column-reverse;gap:8px;align-items:stretch}
 .controls:empty{display:none}
 .stagebox{min-height:96px}
-.top{order:0;flex:none}
-.screenbar{order:1}
-.stagebox{order:2;flex:0 1 calc((100vw - 34px) * 9 / 16 + 18px)}
+/* the game screen is always the full width at 16:9: it never grows or shrinks with what is under it */
+.stagebox{order:1;flex:none;height:calc((100vw - 34px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px)) * 9 / 16 + 18px)}
+.screenbar{order:2}
 .cap{order:3}
-.hud{order:4;flex:none;align-content:start}
+.hud{order:4;flex:0 1 auto;min-height:0;overflow:hidden auto;overscroll-behavior:contain;scrollbar-width:none;align-content:start}
+.hud::-webkit-scrollbar{display:none}
 .controls{margin-top:auto}
 .report{order:4;flex:1 1 0;min-height:0;overflow:auto;overscroll-behavior:contain}
 .app:has(.report:not([hidden])) .hud{display:none}
-.app:has(.report:not([hidden])) .stagebox{flex-basis:min(calc((100vw - 34px) * 9 / 16 + 18px),26vh)}
 .acts{display:grid;grid-template-columns:repeat(auto-fill,minmax(80px,1fr))}
 .keys{display:none}
 .toast{flex:0 1 36%}
 .hud:not(.open) .msg{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;padding-bottom:0;margin-bottom:8px}
-.top{padding:6px 8px;gap:6px 8px;border-width:3px}
-.top h1{font-size:11px;gap:8px}
-.hearts{padding:6px 8px}
-.pts{font-size:10px;padding:6px 10px 6px 30px}
-.pts::before{left:8px;width:12px;height:12px;margin-top:-6px}
-button.small-btn{min-height:40px;padding:4px 8px;font-size:9px}
 .cap{min-height:3em;padding:.5em .8em;font-size:clamp(9px,2.6vw,13px)}
 .cap.big{font-size:clamp(10px,3vw,15px)}
 .objpin,.toast{min-height:44px;padding:4px 8px}
@@ -194,16 +183,21 @@ button.hudmore{display:block}
 .report{padding:12px;gap:12px}
 
 /* ---------- Layout: laptop / desktop / tablet landscape ---------- */
+/* The game screen fills the left side at a fixed size; caption has a fixed-height strip under it.
+   Everything that changes from level to level (info, buttons) lives in the right column. */
 @media (orientation:landscape) and (min-height:501px){
-  .app{display:grid;max-width:1920px;gap:10px 12px;grid-template-columns:minmax(0,1fr) clamp(250px,25vw,380px);grid-template-rows:auto minmax(0,1fr);grid-template-areas:"top top" "main side"}
-  .top{grid-area:top;padding:10px 14px;gap:10px 12px;border-width:4px}
-  .top h1{font-size:clamp(12px,1.3vw,18px)}
-  .pts{font-size:12px;padding:8px 12px 8px 34px}
-  .pts::before{left:10px;width:14px;height:14px;margin-top:-7px}
-  button.small-btn{font-size:10px;padding:6px 10px}
-  .stagecol{grid-area:main;display:flex;flex-direction:column;gap:8px;min-height:0;min-width:0}
-  .stagebox{flex:1 1 0}
-  .side{grid-area:side;display:flex;flex-direction:column;gap:10px;min-height:0;overflow:hidden}
+  .app{display:grid;max-width:1920px;gap:10px 12px;grid-template-columns:minmax(0,1fr) clamp(250px,24vw,360px);grid-template-rows:auto minmax(0,1fr) auto var(--caph);grid-template-areas:"stage bar" "stage hud" "stage ctl" "cap keys";--caph:calc(clamp(18px,1.5vw,26px) * 2.7 + 22px)}
+  .stagecol,.side{display:contents}
+  .stagebox{grid-area:stage;height:auto;min-height:0}
+  .cap{grid-area:cap;height:var(--caph);min-height:0;overflow:hidden}
+  .screenbar{grid-area:bar}
+  .hud{grid-area:hud;align-self:start;max-height:100%}
+  .report{grid-area:hud;min-height:0}
+  .controls{grid-area:ctl;min-height:0;max-height:60vh;overflow:auto;padding:0 6px 6px 0;margin-top:0}
+  .keys{grid-area:keys;align-self:end;justify-self:end}
+  .keys p{left:auto;right:0;width:min(560px,70vw)}
+  .app:has(.lvlbtn) .hud{display:none}
+  .app:has(.lvlbtn) .controls{grid-row:2/4;max-height:none}
   .screenbar{flex-direction:column}
   .objpin,.toast{flex:none;min-height:52px;padding:6px 10px}
   .objpin .ptxt{font-size:clamp(9px,.9vw,13px)}
@@ -211,7 +205,7 @@ button.hudmore{display:block}
   .toast .mini{font-size:clamp(7px,.65vw,10px)}
   .toast .tp{font-size:clamp(9px,.9vw,14px)}
   .toast .tt,.toast .tl{font-size:clamp(7px,.6vw,10px)}
-  .hud{flex:0 1 auto;min-height:0;overflow:hidden}
+  .hud{min-height:0;overflow:hidden auto}
   .hud .obj{display:block;font-size:clamp(10px,.85vw,13px)}
   .hud .obj[hidden]{display:none}
   button.hudmore{display:none}
@@ -219,36 +213,31 @@ button.hudmore{display:block}
   .hud .msg{font-size:10px}
   .cap{font-size:clamp(10px,1vw,15px)}
   .cap.big{font-size:clamp(12px,1.3vw,20px)}
-  .controls{display:flex;flex-direction:row;gap:10px;align-items:flex-start}
-  .acts{display:flex;justify-content:flex-start}
+  .controls{display:flex;flex-direction:column;gap:10px;align-items:stretch}
+  .dpad button.arrow{flex:1}
+  .acts{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}
   .hud:not(.open) .msg{display:block;-webkit-line-clamp:unset;line-clamp:none;overflow:visible}
   button{padding:10px 12px;min-height:50px;font-size:11px}
   .keys{display:block;order:9}
   .acts:has(.lvlbtn){display:flex}
   button.lvlbtn{font-size:9px;padding:8px 10px}
   button.lvlbtn b{font-size:11px}
-  .report{flex:1 1 0}
-  .app:has(.report:not([hidden])){grid-template-columns:minmax(0,1fr) clamp(320px,44vw,680px)}
+  .app:has(.report:not([hidden])) .report{grid-row:1/4}
+  .app:has(.report:not([hidden])) .screenbar{display:none}
 }
 @media (orientation:landscape) and (min-height:501px) and (pointer:coarse){.keys{display:none}}
 
 /* ---------- Layout: phone landscape (handheld) ---------- */
 @media (orientation:landscape) and (max-height:500px){
-  .app{display:grid;gap:6px 8px;padding-top:calc(env(safe-area-inset-top,0px) + 4px);padding-bottom:calc(env(safe-area-inset-bottom,0px) + 4px);grid-template-columns:minmax(0,1fr) minmax(220px,32%);grid-template-rows:auto auto minmax(0,1fr) auto;grid-template-areas:"top top" "stage bar" "stage hud" "stage acts"}
-  .top{grid-area:top;padding:3px 8px;gap:4px 8px;flex-wrap:nowrap}
-  .top h1{font-size:9px;gap:6px;white-space:nowrap}
-  .hearts{padding:3px 6px}.hrt{width:16px;height:15px}
-  .pts{font-size:8px;padding:5px 8px 5px 24px;white-space:nowrap}
-  .pts::before{left:6px;width:10px;height:10px;margin-top:-5px;border-width:2px}
-  button.small-btn{min-height:32px;font-size:8px;padding:2px 8px}
-  .stagebox{grid-area:stage;padding:4px 10px 10px 4px;position:relative}
+  .app{display:grid;gap:6px 8px;padding-top:calc(env(safe-area-inset-top,0px) + 4px);padding-bottom:calc(env(safe-area-inset-bottom,0px) + 4px);grid-template-columns:minmax(0,1fr) minmax(220px,32%);grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"stage bar" "stage hud" "stage acts"}
+  .stagebox{grid-area:stage;height:auto;padding:4px 10px 10px 4px;position:relative;align-items:flex-start}
   .screenbar{grid-area:bar;flex-direction:column;gap:4px}
   .objpin,.toast{min-height:0;flex:none;padding:4px 8px}
   .objpin .ptxt{font-size:8px}
   .toast .ml{display:inline}
   .toast .mini{font-size:7px}
   /* caption sits along the top edge of the game screen */
-  .cap{grid-area:stage;align-self:start;justify-self:center;z-index:2;margin-top:10px;max-width:86%;min-height:0;font-size:9px;padding:.4em .8em}
+  .cap{grid-area:stage;align-self:start;justify-self:center;z-index:2;margin-top:48px;max-width:86%;min-height:0;font-size:9px;padding:.4em .8em}
   .cap.big{font-size:10px}
   .hud{grid-area:hud;min-height:0;overflow:hidden auto;overscroll-behavior:contain;scrollbar-width:none;border-width:3px}
   .hud::-webkit-scrollbar{display:none}
@@ -285,17 +274,12 @@ button.hudmore{display:block}
 .objpin .ptxt,.hud .obj,.hud .msg,.cap,.report li,.report .tip{font-size:16px;line-height:1.35}
 .cap.big{font-size:18px}
 @media (orientation:portrait){
-  /* phone header: title + hearts on row 1, points + Levels + Sound on row 2 */
-  .top{gap:6px}
-  .top h1{font-size:10px}
-  .pts{font-size:9px;padding:6px 8px 6px 26px}
-  .pts::before{left:7px;width:11px;height:11px;margin-top:-6px;border-width:2px}
-  .top button.small-btn{padding:4px 8px;font-size:9px}
   /* compact checklist chips so two fit per row */
   .chk{font-size:8px;padding:5px 7px;gap:6px}
   .box{width:14px;height:14px;border-width:2px}
-  /* level select is a menu: it takes the game screen's place */
-  .app:has(.lvlbtn) .stagebox{display:none}
+  /* level select: the list scrolls under the game screen, which keeps its size */
+  .app:has(.lvlbtn) .hud{display:none}
+  .app:has(.lvlbtn) .controls{flex:1 1 0;min-height:0;overflow:auto;overscroll-behavior:contain;margin-top:0;padding:0 6px 6px 0}
 }
 .toast .tp{font-size:15px;line-height:1.2}
 .card .small{font-size:clamp(12px,2.6cqw,30px);line-height:1.3}
@@ -317,8 +301,6 @@ button:not(:disabled):active,button.held{transform:translate(3px,3px);box-shadow
 /* focus ring stays visible on every background, including the pink cards */
 button:focus-visible,.keys summary:focus-visible{outline:4px solid var(--gold);outline-offset:3px}
 .card button:focus-visible{outline-color:#0E1A47}
-/* header: hearts and points read as one stats group */
-.top{row-gap:6px}
 .hearts{border-radius:0}
 /* caption: a bit more breathing room, labelled speaker stays pixel */
 .cap{padding:.5em 1em}
@@ -442,15 +424,33 @@ button:focus-visible,.keys summary:focus-visible{outline:4px solid var(--gold);o
 .report .close h3{margin-bottom:2px}
 .report .close p{margin:0;font-family:var(--read);font-size:16px;line-height:1.35}
 .report .close.leader .cibar i{box-shadow:inset -2px -2px 0 rgba(0,0,0,.15),0 0 0 2px #FFC94A}
+
+/* ================= Game-screen HUD =================
+   Hearts, points, Levels and Sound sit on the game screen's top corners
+   instead of a separate bar, so the screen gets that room. Sized from the screen (cqw). */
+/* cards sit below the HUD row so they never cover hearts or buttons */
+#screen .overlay{padding:calc(clamp(28px,4.6cqw,52px) + clamp(4px,1cqw,14px) + 3px) 3% 2%}
+.sr{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.shud{position:absolute;top:0;left:0;right:0;z-index:5;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;padding:clamp(4px,1cqw,14px);pointer-events:none}
+.sgrp{display:flex;gap:clamp(4px,.8cqw,10px);align-items:stretch;pointer-events:auto}
+.shud .hearts,.shud .pts,.shud button.small-btn{height:clamp(28px,4.6cqw,52px);min-height:0;margin:0;display:flex;align-items:center;border:3px solid #0E1A47}
+.shud .hearts{gap:clamp(2px,.5cqw,6px);padding:0 clamp(5px,.9cqw,12px);background:rgba(14,26,71,.88);box-shadow:inset 0 0 0 2px #2B4CB0}
+.shud .hrt{width:clamp(14px,2.2cqw,26px);height:clamp(13px,2cqw,24px)}
+.shud .pts{font-size:clamp(9px,1.5cqw,18px);padding:0 clamp(6px,1cqw,14px) 0 clamp(24px,3.6cqw,44px)}
+.shud .pts::before{left:clamp(6px,.9cqw,12px);width:clamp(11px,1.7cqw,20px);height:clamp(11px,1.7cqw,20px);margin-top:calc(clamp(11px,1.7cqw,20px) / -2);border-width:2px}
+.shud button.small-btn{font-size:clamp(8px,1.2cqw,14px);padding:0 clamp(6px,1cqw,14px);background:rgba(43,76,176,.92);position:relative}
+/* tap area stays at least 44px even when the button looks smaller */
+.shud button.small-btn::after{content:"";position:absolute;left:-4px;right:-4px;top:50%;height:max(44px,100%);transform:translateY(-50%)}
 </style>
 </head>
 <body>
 <div class="app" id="app">
-  <header class="top"><h1><span class="logo-flag" aria-hidden="true"></span>PE The Game <span class="ver">2.0</span></h1><span class="hearts" id="hearts" role="img" aria-label="Hearts: 2 of 2"></span><span class="pts" id="score" aria-live="polite">Points: 0</span><button id="levelsBtn" class="small-btn">Levels</button><button id="mute" class="small-btn" aria-pressed="false">Sound On</button></header>
+  <h1 class="sr">PE The Game 2.0</h1>
   <main class="stagecol">
     <div class="stagebox">
       <div id="screen">
         <div class="overlay"><div class="card" id="card" role="status" aria-live="polite"></div></div>
+        <div class="shud"><div class="sgrp"><span class="hearts" id="hearts" role="img" aria-label="Hearts: 2 of 2"></span><span class="pts" id="score" aria-live="polite"><span class="sr">Points: </span>0</span></div><div class="sgrp"><button id="levelsBtn" class="small-btn">Levels</button><button id="mute" class="small-btn" aria-pressed="false">Sound On</button></div></div>
       </div>
     </div>
     <div class="cap" id="cap" aria-live="polite"></div>
@@ -517,6 +517,20 @@ window.TEXT = {
      at Trust Level 4 (all 9 privileges). A rare ending for steady,
      everyday choices. Keep it calm: it is not a prize.
      --------------------------------------------------------------- */
+  /* ---------------------------------------------------------------
+     TIME OUT: when a student runs out of hearts. Like a game "death":
+     the level starts again from its beginning (the checkpoint) with
+     full hearts. Calm, never a punishment.
+     --------------------------------------------------------------- */
+  timeout: {
+    title:  'TIME OUT',
+    line:   'You ran out of hearts.',
+    back:   'Take a breath. You will start {level} again with full hearts.',
+    go:     'Try again',
+    reportTitle: 'Time outs: {n}',
+    report: 'You ran out of hearts and started a level again. Slips happen while you are learning. Each try is a chance to show what you know.',
+  },
+
   ending: {
     intro:   'This is you, a little older.',
     placing: '{teacher} places the whistle over you.',
@@ -886,7 +900,7 @@ const stats={pops:0,points:0,quiet:0,hearts:2,maxHearts:2,trust:{},tcount:0,step
 function renderHearts(){const el=$('hearts');let h='';for(let i=0;i<stats.maxHearts;i++){const v=stats.hearts-i;h+='<span class="hrt'+(v>=1?' full':v>=0.5?' half':'')+'"></span>'}
   el.innerHTML=h;el.setAttribute('aria-label','Hearts: '+stats.hearts+' of '+stats.maxHearts)}
 function loseHeart(n){stats.hearts=Math.max(0,stats.hearts-n);renderHearts();const el=$('hearts');el.classList.remove('hit');void el.offsetWidth;el.classList.add('hit');
-  if(stats.hearts<=0)setTimeout(function(){SFX.popped();caption('','Out of Hearts: Step Down a Level, Then Climb Back Up',true);stepDown();stats.hearts=stats.maxHearts;renderHearts()},700)}
+  if(stats.hearts<=0)setTimeout(function(){if(scene!==SCENES.timeout)go('timeout')},700)}
 function refillHeart(n){if(stats.hearts<stats.maxHearts){stats.hearts=Math.min(stats.maxHearts,stats.hearts+n);renderHearts()}}
 function addContainer(){stats.maxHearts+=1;stats.hearts+=1;renderHearts()}
 const TRUST=[
@@ -981,7 +995,6 @@ function checkIn(id,good,trust,cont){
 function ciClose(cont){if(!ciOpen)return;ciOpen=false;const box=$('ci');box.hidden=true;box.innerHTML='';$('app').inert=false;
   held.left=held.right=false;bindKeys(Object.assign({},ciSaved));if(cont)cont()}
 function missTrust(id){if(!stats.trust[id])stats.trust[id]='missed'}
-function stepDown(){const lv=trustLevel(stats.tcount);if(lv<=0)return;stats.tcount=LVTH[lv]-1;stats.stepped++;toast('STEPPED DOWN','Trust Level '+(lv-1),'Show you understand to climb back up','#C9CBD8')}
 function drawPoster(px,py){/* px,py in k units */const W0=132,H0=86;R(px*k-2,py*k-2,W0*k+4,H0*k+4,C.ol);R(px*k,py*k,W0*k,H0*k,'#F4F6FF');R(px*k,py*k,W0*k,14*k,'#0E1A47');
   g.font=(6*k)+'px '+A.FONT;g.textAlign='center';g.textBaseline='top';g.fillStyle='#FFC94A';g.fillText('PRIVILEGES',(px+W0/2)*k,(py+4)*k);
   const lv=trustLevel(stats.tcount||0);g.font=(4*k)+'px '+A.FONT;g.fillStyle='#0E1A47';g.fillText('TRUST LEVEL '+lv+' OF 4',(px+W0/2)*k,(py+18)*k);
@@ -989,7 +1002,7 @@ function drawPoster(px,py){/* px,py in k units */const W0=132,H0=86;R(px*k-2,py*
     R(cx*k-1,cy*k-1,38*k+2,16*k+2,C.ol);R(cx*k,cy*k,38*k,16*k,on?LVCOL[pv.lv]:'#D7DBEC');
     g.font=(4*k)+'px '+A.FONT;g.fillStyle=on?'#0E1A47':'#7A80A0';g.fillText(on?pv.s:'LOCKED',(cx+19)*k,(cy+6)*k)})}
 const floats=[];
-function addPts(n,x,y){stats.points=Math.max(0,stats.points+n);$('score').textContent='Points: '+stats.points;if(x!==undefined&&n)floats.push({s:(n>0?'+':'')+n,x:x,y:y,t:0,good:n>0})}
+function addPts(n,x,y){stats.points=Math.max(0,stats.points+n);$('score').innerHTML='<span class="sr">Points: </span>'+stats.points;if(x!==undefined&&n)floats.push({s:(n>0?'+':'')+n,x:x,y:y,t:0,good:n>0})}
 function drawFloats(dt,camX){g.font=(10*k)+'px '+A.FONT;g.textAlign='center';g.textBaseline='top';
   for(let i=floats.length-1;i>=0;i--){const f=floats[i];f.t+=dt;if(f.t>1.3){floats.splice(i,1);continue}const x=(f.x-(camX||0))*k,y=(f.y-f.t*22)*k;
     g.fillStyle=C.ol;g.fillText(f.s,x+k,y+k);g.fillStyle=f.good?C.lime:C.pink;g.fillText(f.s,x,y)}}
@@ -1004,7 +1017,10 @@ const LEVELS=[
 ];
 function curLevel(){return LEVELS.find(l=>l.id===practice)}
 function startPractice(l){practice=l.id;stats.pops=0;stats.points=0;stats.quiet=0;stats.hearts=2;stats.maxHearts=2;resetTrust();renderHearts();addPts(0);SFX.objective();go(l.start)}
-function go(name){const L=practice&&curLevel();if(L&&name!=='select'&&name!=='practiceDone'&&L.flow.indexOf(name)<0){pendingNext=name;name='practiceDone'}
+/* checkpoint: the start of the level you are in. A time out (out of hearts) sends you back here. */
+const CHECKPOINTS=['homeroom','lineup','hallway','gym','world2'];let ckpt=null;
+function go(name){const L=practice&&curLevel();if(L&&name!=='select'&&name!=='practiceDone'&&name!=='timeout'&&L.flow.indexOf(name)<0){pendingNext=name;name='practiceDone'}
+  if(CHECKPOINTS.indexOf(name)>=0)ckpt={scene:name,points:stats.points,quiet:stats.quiet,pops:stats.pops};
   ciClose();SID++;held.left=held.right=false;T=0;hideCard();caption();msg('');$('report').hidden=true;setPin(null);$('obj').hidden=false;scene=SCENES[name];scene.enter()}
 function moveP(dt,speed,minX,maxX){const dir=(held.right?1:0)-(held.left?1:0);P.walking=dir!==0;
   if(dir){P.look=dir;const nx=Math.max(minX,Math.min(maxX,P.x+dir*speed*dt));if(nx===P.x)P.walking=false;P.x=nx;P.step+=dt;if(Math.floor(P.step/0.27)!==Math.floor((P.step-dt)/0.27))SFX.step()}return dir}
@@ -1040,7 +1056,7 @@ function hallBg(camX){
   for(let r=0;r*12*k<H-FY;r++)R(cx,FY+r*12*k,W,1,C.floorL);
   for(let wx=-(par%per)+cx;wx<cx+W;wx+=per)A.dith(wx+30*k,FY,70*k,H-FY,C.floorL,0.25);
   g.restore()}
-function gym(){A.gymBg(FY);drawPoster(20,16);R(176*k-2,30*k-2,128*k+4,30*k+4,C.ol);R(176*k,30*k,128*k,30*k,C.snow);g.font=(10*k)+'px '+A.FONT;g.textAlign='center';g.textBaseline='top';g.fillStyle=C.ground;g.fillText('VOICE 2',240*k,40*k);A.cone(400*k,GY)}
+function gym(){A.gymBg(FY);drawPoster(20,34);R(176*k-2,30*k-2,128*k+4,30*k+4,C.ol);R(176*k,30*k,128*k,30*k,C.snow);g.font=(10*k)+'px '+A.FONT;g.textAlign='center';g.textBaseline='top';g.fillStyle=C.ground;g.fillText('VOICE 2',240*k,40*k);A.cone(400*k,GY)}
 
 const SCENES={};
 SCENES.title={
@@ -1279,7 +1295,7 @@ SCENES.report={
     h+='<div><h3>HOW TO EARN MORE NEXT TIME (IN THE GAME AND AT SCHOOL)</h3>';
     if(missed.length)h+='<div class="chips" style="flex-direction:column;align-items:stretch">'+missed.map(t=>'<div class="tip"><b>'+t.where+'</b>'+t.tip+'</div>').join('')+'</div>';
     else h+='<div class="tip"><b>Perfect run!</b>Now keep it up. Trust is kept by doing it every day, even when nobody is watching.</div>';
-    if(stats.stepped)h+='<div class="tip" style="margin-top:8px"><b>Out of hearts '+stats.stepped+(stats.stepped>1?' times':' time')+'</b>You stepped down a level. Slips happen while you’re learning. Keep showing you understand and you’ll climb back up.</div>';
+    if(stats.stepped)h+='<div class="tip" style="margin-top:8px"><b>'+TEXT.timeout.reportTitle.replace('{n}',stats.stepped)+'</b>'+TEXT.timeout.report+'</div>';
     h+='</div><div class="tip"><b>Remember</b>Early levels build you. Boss levels test you.</div>';
     const rp=$('report');rp.innerHTML=h;rp.hidden=false;
     const again=()=>go('title');controls([{label:'Play Again',big:true,on:again},{label:'Level Select',on:()=>go('select')},{label:'Watch Boss Again',on:()=>go('boss')}]);bindKeys({'Enter':again});
@@ -1292,6 +1308,24 @@ SCENES.report={
    The student's future self (same character, a little older, standing tall) and the teacher,
    who places the whistle over them like a medal. Wording lives in TEXT.ending.
    Teacher preview (does not touch the student's game): open the page with #preview-ending. */
+/* TIME OUT: out of hearts. Play stops, then the level starts again from its checkpoint with full hearts.
+   Points and quiet-hallway score go back to what they were at the checkpoint; earned trust stays. */
+SCENES.timeout={
+  noPin:true,
+  enter(){const s=this;this.done=false;stats.stepped++;SFX.popped();
+    /* keep the last game frame, dimmed, behind the card */
+    this.snap=document.createElement('canvas');this.snap.width=A.cv.width;this.snap.height=A.cv.height;this.snap.getContext('2d').drawImage(A.cv,0,0);
+    const lv=(LEVELS.find(l=>ckpt&&l.flow.indexOf(ckpt.scene)>=0)||{}).name||'the level',back=TEXT.timeout.back.replace('{level}',lv);
+    hud(TEXT.timeout.title,TEXT.timeout.line+' '+back);list('');msg('');caption('',TEXT.timeout.line,true);
+    showCard('<div class="big">'+TEXT.timeout.title+'</div><div class="small">'+TEXT.timeout.line+'</div><div class="small">'+back+'</div><button class="go" id="toGo">'+TEXT.timeout.go+'</button>');
+    $('toGo').onclick=()=>s.back();controls([]);bindKeys({'Enter':()=>s.back(),' ':()=>s.back()});
+    setTimeout(()=>{const b=$('toGo');if(b)b.focus()},0)},
+  back(){if(this.done)return;this.done=true;stats.hearts=stats.maxHearts;renderHearts();
+    if(ckpt){stats.points=ckpt.points;stats.quiet=ckpt.quiet;stats.pops=ckpt.pops;addPts(0);go(ckpt.scene)}else go('title')},
+  update(){},
+  draw(){g.drawImage(this.snap,0,0);g.fillStyle='rgba(6,10,30,0.6)';g.fillRect(0,0,A.cv.width,A.cv.height)}
+};
+
 let previewEnding=false;
 SCENES.future={
   noPin:true,
