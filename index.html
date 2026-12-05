@@ -393,6 +393,47 @@ button:focus-visible,.keys summary:focus-visible{outline:4px solid var(--gold);o
 @media (orientation:portrait){.rel{padding:3px 10px;gap:2px 12px}.pip{width:8px;height:9px}.rm b{font-size:7px;min-width:0}}
 .app:has(.lvlbtn) .rel{display:none}
 @media (prefers-reduced-motion: reduce){.react.on,.react.delta .rdelta,.rm.bump .pips{animation:none}}
+
+/* ================= Step 5: Check-ins ================= */
+/* Covers the whole viewport while the game is paused, so it never needs to scroll */
+.ci{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;padding:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));background:rgba(14,26,71,.72)}
+.ci[hidden]{display:none}
+.cibox{width:min(640px,100%);max-height:100%;display:flex;flex-direction:column;gap:12px;background:#F4F6FF;color:#0E1A47;border:4px solid #0E1A47;box-shadow:inset 0 0 0 3px #FFC94A,8px 8px 0 rgba(0,0,0,.3);padding:16px 18px 18px;animation:pop .3s steps(4) both}
+.cihead{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:10px;letter-spacing:.06em}
+.cihead b{font-weight:400;background:#0E1A47;color:#FFC94A;padding:6px 8px}
+.cihead span{color:#3D4A7A}
+.ciq{font-family:var(--read);font-weight:700;font-size:20px;line-height:1.3;margin:0}
+.cians{display:grid;grid-template-columns:1fr;gap:8px}
+.ci button.ca{font-family:var(--read);font-size:17px;font-weight:700;line-height:1.25;text-align:left;min-height:48px;padding:8px 12px;display:flex;gap:10px;align-items:center;background:#1D3A8F;color:#F4F6FF}
+.ci button.ca .n{font-family:'Press Start 2P',monospace;font-weight:400;font-size:11px;flex:none;background:#F4F6FF;color:#0E1A47;padding:5px 6px}
+.ci button.ca:disabled{background:#E6EBFA;color:#3D4A7A;border-style:dashed;box-shadow:none}
+.ci button.ca:disabled .n{background:#B9C3E6}
+.ci button.ca.right,.ci button.ca.right:disabled{background:#7CE07A;color:#0E1A47;border-style:solid}
+.ci button.ca.right .n{background:#0E1A47;color:#7CE07A}
+.cinote{font-family:var(--read);font-weight:700;font-size:18px;line-height:1.3;margin:0;min-height:0}
+.cinote:empty{display:none}
+.cinote.again{color:#1D3A8F}
+.cinote.why{background:#FFF4CF;border-left:6px solid #FFC94A;padding:8px 10px}
+.citrust{display:flex;flex-direction:column;gap:6px}
+.citrust b{font-weight:400;font-size:10px;letter-spacing:.06em;display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px 12px}
+.cibar{display:flex;gap:3px}
+.cibar i{flex:1;height:18px;background:#D7DBEC;box-shadow:inset -2px -2px 0 rgba(0,0,0,.15)}
+.cibar i.new{animation:ciNew .9s steps(3) 2}
+@keyframes ciNew{50%{filter:brightness(1.35);transform:scaleY(1.3)}}
+.ci button.cigo{align-self:flex-end;font-size:12px;min-height:52px;padding:10px 18px;background:#FFC94A;color:#0E1A47}
+.ci button:focus-visible{outline:4px solid #FF8FB1;outline-offset:3px}
+/* short screens (phone sideways): tighter, answers in two columns */
+@media (max-height:500px){
+  .cibox{gap:8px;padding:10px 14px 12px;width:min(760px,100%)}
+  .ciq{font-size:17px}
+  .cians{grid-template-columns:1fr 1fr;gap:6px}
+  .ci button.ca{font-size:16px;min-height:44px;padding:6px 10px}
+  .cinote{font-size:16px}
+  .cinote.why{padding:6px 8px}
+  .ci button.cigo{min-height:44px;padding:6px 14px}
+}
+@media (max-width:380px){.ciq{font-size:18px}.ci button.ca{font-size:16px}.cibox{padding:12px 12px 14px}}
+@media (prefers-reduced-motion: reduce){.cibox,.cibar i.new{animation:none}}
 </style>
 </head>
 <body>
@@ -416,6 +457,7 @@ button:focus-visible,.keys summary:focus-visible{outline:4px solid var(--gold);o
     <section class="report" id="report" aria-label="End of game report" hidden></section>
   </aside>
 </div>
+<div class="ci" id="ci" role="dialog" aria-modal="true" aria-labelledby="ciq" hidden></div>
 <script>
 /* =====================================================================
    TEXT: kid-facing words. Edit the wording here.
@@ -442,7 +484,167 @@ window.TEXT = {
 
   /* After a good choice */
   teacherSaw: '{teacher} saw you follow the expectations.',
-  teacherDelta: '+{n} with the teacher'
+  teacherDelta: '+{n} with the teacher',
+
+  /* ---------------------------------------------------------------
+     CHECK-INS (Step 5): the game pauses after each level's key choice.
+     Each level has a 'good' set (the student followed the expectations)
+     and a 'slip' set (they slipped). Each set asks two questions:
+       what     = what did you just do?
+       followed = did that follow the expectations (CHAMPS)?
+     a: [answer text, true if correct]. One or two answers can be correct;
+     either one is accepted. Answers are shuffled on screen.
+     why: the one line shown after a correct pick.
+     --------------------------------------------------------------- */
+  checkinTitle: 'CHECK-IN',
+  checkinStep: 'Question {n} of 2',
+  tryAgain: "Let's try that again",
+  next: 'Next',
+  keepPlaying: 'Keep playing',
+  trustLabel: 'TRUST LEVEL {n} OF 4',
+  privLabel: 'PRIVILEGES {n}/9',
+
+  checkins: {
+    homeroom: {
+      good: {
+        what: { q: 'The teacher held up the flag. What did you do?',
+          a: [['I stopped and looked at the teacher.', true],
+              ['I said, "Eyes over there!"', true],
+              ['I kept working on my math.', false],
+              ['I talked to my neighbor.', false]],
+          why: 'Stopping and looking shows the teacher you are ready to listen.' },
+        followed: { q: 'Did that follow the expectations?',
+          a: [['Yes. I stopped right away, so the class could keep going.', true],
+              ['No. I should finish my work first.', false],
+              ["It doesn't matter when I stop.", false]],
+          why: 'When everyone answers the signal fast, the whole class saves time.' }
+      },
+      slip: {
+        what: { q: 'The teacher held up the flag. What did you do?',
+          a: [['I kept working before I looked up.', true],
+              ['I took a while to stop.', true],
+              ['I stopped right away.', false],
+              ['I left the room.', false]],
+          why: "It's okay. Noticing what you did is the first step." },
+        followed: { q: 'Did that follow the expectations?',
+          a: [['Not yet. Next time I will stop and look right away.', true],
+              ['Yes. Taking my time is fine.', false],
+              ["No, and it doesn't matter.", false]],
+          why: 'Stopping right away helps the class keep working together.' }
+      }
+    },
+    lineup: {
+      good: {
+        what: { q: 'What did you do at the line?',
+          a: [['I stood on my spot first.', true],
+              ['I used pencil form, faced forward, and put my bubble in.', true],
+              ['I turned around to chat.', false],
+              ['I ran to the front.', false]],
+          why: 'Being on your spot first keeps the line neat and safe.' },
+        followed: { q: 'Did that follow the line-up expectations?',
+          a: [['Yes. My body was calm and my voice was off.', true],
+              ["No. Lines don't have expectations.", false],
+              ['Only if the teacher was watching.', false]],
+          why: 'A quiet, ready line lets the class leave on time.' }
+      },
+      slip: {
+        what: { q: 'What happened at the line?',
+          a: [['I tried to get ready before I was on my spot.', true],
+              ['I stood on my spot first.', false],
+              ['I skipped the line.', false]],
+          why: 'Your spot comes first. Then you can get ready.' },
+        followed: { q: 'Did that follow the line-up expectations?',
+          a: [['Not at first. I fixed it by going back to my spot.', true],
+              ['Not yet. Next time I will find my spot first.', true],
+              ["Yes, the spot doesn't matter.", false]],
+          why: 'Fixing it fast helps the line get moving.' }
+      }
+    },
+    hallway: {
+      good: {
+        what: { q: 'How did you walk in the hallway?',
+          a: [['I kept my bubble in the whole way.', true],
+              ['I used voice level 0.', true],
+              ['I talked to my friends.', false],
+              ['I ran to the gym.', false]],
+          why: 'A quiet hallway keeps other classes learning.' },
+        followed: { q: 'Did that follow the hallway expectations?',
+          a: [['Yes. Other classes could keep learning.', true],
+              ['No. Hallways are for talking.', false],
+              ['It only matters near the office.', false]],
+          why: 'Your quiet walk helped every class you passed.' }
+      },
+      slip: {
+        what: { q: 'What happened in the hallway?',
+          a: [['My bubble popped and I made noise.', true],
+              ['I forgot to refill my bubble.', true],
+              ['I stayed silent the whole way.', false],
+              ['I stayed in my classroom.', false]],
+          why: 'Noticing it helps you remember next time.' },
+        followed: { q: 'Did that follow the hallway expectations?',
+          a: [['Not all the way. Next time I will refill my bubble sooner.', true],
+              ['Yes. A little noise is fine.', false],
+              ["It doesn't matter in the hallway.", false]],
+          why: 'Even small noises can stop other classes from learning.' }
+      }
+    },
+    gym: {
+      good: {
+        what: { q: 'What did you do in PE?',
+          a: [['I used voice level 2, like the sign said.', true],
+              ['I stayed inside the lines.', true],
+              ['I yelled across the gym.', false],
+              ['I ran out of the lines.', false]],
+          why: 'Checking the sign and the lines keeps everyone safe.' },
+        followed: { q: 'Did that follow C-H-A-M-P-S?',
+          a: [['Yes. The class could keep playing.', true],
+              ['No. PE has no expectations.', false],
+              ['Only the S part matters.', false]],
+          why: 'When everyone follows C-H-A-M-P-S, the game never has to stop.' }
+      },
+      slip: {
+        what: { q: 'What happened in PE?',
+          a: [['I used the wrong voice level.', true],
+              ['I stepped outside the lines.', true],
+              ['I did everything perfectly.', false],
+              ['I left the gym.', false]],
+          why: 'Naming what happened helps you fix it.' },
+        followed: { q: 'Did that follow C-H-A-M-P-S?',
+          a: [['Not all the way. Next time I will check the sign and the lines.', true],
+              ['Yes. Close enough is fine.', false],
+              ["It doesn't matter in a game.", false]],
+          why: 'Following C-H-A-M-P-S keeps the game going for everyone.' }
+      }
+    },
+    world2: {
+      good: {
+        what: { q: 'What did you do with the keys?',
+          a: [['I thought about what stays true.', true],
+              ['I picked the answers that show I understand.', true],
+              ['I guessed fast without thinking.', false],
+              ['I skipped the keys.', false]],
+          why: 'Thinking first is how you earn each key.' },
+        followed: { q: 'Did that follow the expectations?',
+          a: [['Yes. I took my time and thought it through.', true],
+              ['No. I should rush.', false],
+              ["Expectations don't count here.", false]],
+          why: 'Thinking it through helps you and the whole class.' }
+      },
+      slip: {
+        what: { q: 'What happened with the keys?',
+          a: [['I picked a wrong answer first.', true],
+              ['I needed a second try.', true],
+              ['I got every key on the first try.', false],
+              ['I left World 2.', false]],
+          why: 'Trying again is part of learning.' },
+        followed: { q: 'Did that follow the expectations?',
+          a: [['Not at first. Next time I will stop and think before I pick.', true],
+              ['Yes. Guessing is the best plan.', false],
+              ["It doesn't matter if I rush.", false]],
+          why: 'Slowing down to think helps you and the class.' }
+      }
+    }
+  }
 };
 window.fillText = function (s, vars) {
   return String(s).replace(/\{(\w+)\}/g, function (m, key) {
@@ -677,7 +879,7 @@ function trustMini(){const n=stats.tcount||0;$('toast').innerHTML='<span class="
 const toastQ=[];let toastBusy=false;
 function toast(t,p,l,col){toastQ.push([t,p,l,col]);if(!toastBusy)nextToast()}
 function nextToast(){const el=$('toast');if(!toastQ.length){toastBusy=false;el.className='toast';trustMini();return}toastBusy=true;
-  if(typeof reactBusy!=='undefined'&&reactBusy){_st(nextToast,300);return}/* let the Friends/Teacher reaction finish first */
+  if((typeof reactBusy!=='undefined'&&reactBusy)||(typeof ciOpen!=='undefined'&&ciOpen)){_st(nextToast,300);return}/* let the Friends/Teacher reaction and any check-in finish first */
   const q=toastQ.shift();
   el.innerHTML='<span class="ti" style="background:'+q[3]+'"></span><span><div class="tt">'+q[0]+'</div><div class="tp">'+q[1]+'</div><div class="tl">'+q[2]+'</div></span>';
   el.className='toast';void el.offsetWidth;el.className='toast on';SFX.check();_st(function(){el.className='toast';_st(nextToast,250)},2300)}
@@ -703,13 +905,50 @@ function faceSVG(kind){return '<svg viewBox="0 0 12 12" aria-hidden="true">'+FAC
 const reactQ=[];let reactBusy=false,reactGen=0;
 function friendsReact(key){reactQ.push({kind:'friends',msg:TEXT.friends[key]||TEXT.friends.other,n:1});if(!reactBusy)nextReact()}
 function teacherReact(){const last=reactQ[reactQ.length-1];if(last&&last.kind==='teacher')last.n++;else reactQ.push({kind:'teacher',n:1});if(!reactBusy)nextReact()}
-function nextReact(){const el=$('react');if(!reactQ.length){reactBusy=false;el.hidden=true;el.className='react';return}reactBusy=true;const r=reactQ.shift();
+function nextReact(){const el=$('react');if(!reactQ.length){reactBusy=false;el.hidden=true;el.className='react';return}reactBusy=true;
+  if(typeof ciOpen!=='undefined'&&ciOpen){const gq=reactGen;_st(function(){if(gq===reactGen){reactBusy=false;nextReact()}},300);return}/* wait for the check-in to close */
+  const r=reactQ.shift();
   const line=r.kind==='teacher'?fillText(TEXT.teacherSaw):r.msg,delta=fillText(r.kind==='teacher'?TEXT.teacherDelta:TEXT.friendsDelta,{n:r.n});
   el.innerHTML=faceSVG(r.kind)+'<span class="rtxt"><span class="rmsg">'+line+'</span><b class="rdelta">'+delta+'</b></span>';
   el.className='react '+r.kind;el.hidden=false;void el.offsetWidth;el.classList.add('on');const gen=reactGen;
   _st(function(){if(gen!==reactGen)return;el.classList.add('delta');if(r.kind==='teacher')stats.teacher=Math.min(REL_MAX,stats.teacher+r.n);else stats.friends=Math.max(0,stats.friends-r.n);renderRel(r.kind)},700);
   _st(function(){if(gen!==reactGen)return;el.hidden=true;el.className='react';_st(function(){if(gen===reactGen)nextReact()},200)},2200)}
 resetRel();
+
+/* ---- Check-ins (Step 5) ----
+   checkIn(id, good, trust, cont) pauses the game and asks the two questions in
+   TEXT.checkins[id].good (followed the expectations) or .slip (slipped).
+   trust(): the level's earn/miss trust calls; they run just before the trust meter shows.
+   cont():  what the level does next, run when the student taps Keep playing.
+   While ciOpen: frame() stops the game clock and movement, and reactions/toasts wait. */
+let ciOpen=false;const ciSaved={};
+function shuffled(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));const t=a[i];a[i]=a[j];a[j]=t}return a}
+function checkIn(id,good,trust,cont){
+  if(reactBusy){setTimeout(()=>checkIn(id,good,trust,cont),200);return}/* let the Friends/Teacher reaction finish first */
+  const set=TEXT.checkins[id][good?'good':'slip'],qs=[set.what,set.followed],box=$('ci');
+  ciOpen=true;held.left=held.right=false;P.walking=false;
+  for(const x in ciSaved)delete ciSaved[x];Object.assign(ciSaved,keyActs);
+  $('app').inert=true;box.hidden=false;let step=0;
+  const head=()=>'<div class="cihead"><b>'+TEXT.checkinTitle+'</b><span>'+fillText(TEXT.checkinStep,{n:step+1})+'</span></div><p class="ciq" id="ciq">'+fillText(qs[step].q)+'</p>';
+  const ask=()=>{const Q=qs[step],opts=shuffled(Q.a);
+    box.innerHTML='<div class="cibox">'+head()+'<div class="cians">'+opts.map((o,j)=>'<button class="ca"><span class="n">'+(j+1)+'</span><span>'+fillText(o[0])+'</span></button>').join('')+'</div><p class="cinote" id="cinote" role="status" aria-live="polite"></p></div>';
+    const btns=[...box.querySelectorAll('button.ca')],note=$('cinote');
+    const pick=j=>{const b=btns[j];if(!b||b.disabled)return;
+      if(opts[j][1]){SFX.check();answered(Q,opts[j][0])}
+      else{SFX.pop();const f=document.activeElement===b;b.disabled=true;note.className='cinote again';note.textContent='';_st(()=>{note.textContent=TEXT.tryAgain},30);
+        if(f){const nb=btns.find(x=>!x.disabled);if(nb)nb.focus()}}};
+    btns.forEach((b,j)=>b.addEventListener('click',()=>pick(j)));
+    const km={};btns.forEach((b,j)=>km[String(j+1)]=()=>pick(j));bindKeys(km);btns[0].focus()};
+  const answered=(Q,txt)=>{const last=step===1;let meter='';
+    if(last){const before=stats.tcount||0;if(trust)trust();const after=stats.tcount||0;
+      let cells='';for(let i=0;i<9;i++)cells+='<i'+(i>=before&&i<after?' class="new"':'')+(i<after?' style="background:'+LVCOL[PRIV[i].lv]+'"':'')+'></i>';
+      meter='<div class="citrust" role="img" aria-label="'+fillText(TEXT.trustLabel,{n:trustLevel(after)})+', '+fillText(TEXT.privLabel,{n:after})+'"><b><span>'+fillText(TEXT.trustLabel,{n:trustLevel(after)})+'</span><span>'+fillText(TEXT.privLabel,{n:after})+'</span></b><div class="cibar">'+cells+'</div></div>'}
+    box.innerHTML='<div class="cibox">'+head()+'<div class="cians"><button class="ca right" disabled><span class="n">✓</span><span>'+fillText(txt)+'</span></button></div><p class="cinote why" role="status" aria-live="polite">'+fillText(Q.why)+'</p>'+meter+'<button class="cigo" id="cigo">'+(last?TEXT.keepPlaying:TEXT.next)+' ▶</button></div>';
+    const go2=()=>{if(last)ciClose(cont);else{step=1;ask()}};
+    $('cigo').addEventListener('click',go2);bindKeys({'Enter':go2,' ':go2});$('cigo').focus()};
+  ask()}
+function ciClose(cont){if(!ciOpen)return;ciOpen=false;const box=$('ci');box.hidden=true;box.innerHTML='';$('app').inert=false;
+  held.left=held.right=false;bindKeys(Object.assign({},ciSaved));if(cont)cont()}
 function missTrust(id){if(!stats.trust[id])stats.trust[id]='missed'}
 function stepDown(){const lv=trustLevel(stats.tcount);if(lv<=0)return;stats.tcount=LVTH[lv]-1;stats.stepped++;toast('STEPPED DOWN','Trust Level '+(lv-1),'Show you understand to climb back up','#C9CBD8')}
 function drawPoster(px,py){/* px,py in k units */const W0=132,H0=86;R(px*k-2,py*k-2,W0*k+4,H0*k+4,C.ol);R(px*k,py*k,W0*k,H0*k,'#F4F6FF');R(px*k,py*k,W0*k,14*k,'#0E1A47');
@@ -735,7 +974,7 @@ const LEVELS=[
 function curLevel(){return LEVELS.find(l=>l.id===practice)}
 function startPractice(l){practice=l.id;stats.pops=0;stats.points=0;stats.quiet=0;stats.hearts=2;stats.maxHearts=2;resetTrust();renderHearts();addPts(0);SFX.objective();go(l.start)}
 function go(name){const L=practice&&curLevel();if(L&&name!=='select'&&name!=='practiceDone'&&L.flow.indexOf(name)<0){pendingNext=name;name='practiceDone'}
-  SID++;held.left=held.right=false;T=0;hideCard();caption();msg('');$('report').hidden=true;setPin(null);$('obj').hidden=false;scene=SCENES[name];scene.enter()}
+  ciClose();SID++;held.left=held.right=false;T=0;hideCard();caption();msg('');$('report').hidden=true;setPin(null);$('obj').hidden=false;scene=SCENES[name];scene.enter()}
 function moveP(dt,speed,minX,maxX){const dir=(held.right?1:0)-(held.left?1:0);P.walking=dir!==0;
   if(dir){P.look=dir;const nx=Math.max(minX,Math.min(maxX,P.x+dir*speed*dt));if(nx===P.x)P.walking=false;P.x=nx;P.step+=dt;if(Math.floor(P.step/0.27)!==Math.floor((P.step-dt)/0.27))SFX.step()}return dir}
 function me(o){return A.kid(Object.assign({},K.me,{x:P.x*k,y:GY0,walking:P.walking,phase:P.x/5,look:P.look,arms:P.arms,puff:P.puff},o||{}))}
@@ -797,10 +1036,10 @@ SCENES.homeroom={
     const self=this;setTimeout(()=>{self.phase='signal';self.t2=0;SFX.call();caption('Teacher','Flag in the Air!',true);
       hud('Level 1: Homeroom','The teacher gave the signal. Answer it!');msg('Answer the signal and look at the teacher.');
       controls([{label:'Eyes Over There!',big:true,on:()=>self.respond()}]);bindKeys({e:()=>self.respond(),' ':()=>self.respond()})},900)},
-  respond(){if(this.phase!=='signal')return;this.phase='answered';SFX.answer();if(this.t2<=3)earnTrust('signal');else{missTrust('signal');friendsReact('signalLate')}P.look=1;caption('Class','Eyes Over There!',true);addPts(5,240,150);controls([]);bindKeys({});
-    const self=this;setTimeout(()=>{SFX.objective();caption('','New Objective: Line Up',true);
+  respond(){if(this.phase!=='signal')return;this.phase='answered';SFX.answer();const fast=this.t2<=3;if(!fast)friendsReact('signalLate');P.look=1;caption('Class','Eyes Over There!',true);addPts(5,240,150);controls([]);bindKeys({});
+    const self=this;setTimeout(()=>checkIn('homeroom',fast,()=>{if(fast)earnTrust('signal');else missTrust('signal')},()=>{SFX.objective();caption('','New Objective: Line Up',true);
       showCard('<div class="flagrow"><span class="flag" aria-hidden="true"></span><div><div class="big">NEW OBJECTIVE!</div><div class="small">Line Up at the Door</div></div></div>',2200,'',()=>{
-        self.phase='walk';hud('Level 1: Homeroom','Objective: Walk to the door.');msg('Hold ▶ to walk to the door.');caption('','Walk to the Door');controls([],true)})},900)},
+        self.phase='walk';hud('Level 1: Homeroom','Objective: Walk to the door.');msg('Hold ▶ to walk to the door.');caption('','Walk to the Door');controls([],true)})}),900)},
   update(dt){this.pencil=Math.max(0,this.pencil-dt);this.t2+=dt;if(this.phase==='walk'){moveP(dt,90,240,470);if(P.x>=440)go('lineup')}},
   draw(){homeroomBg(this.q);const seatY=FY+2*k,eyes=this.phase==='answered'||this.phase==='walk';
     const waving=this.phase==='signal'||this.phase==='answered',wv=waving?Math.round(Math.sin(T*12)*3):0;
@@ -825,8 +1064,8 @@ SCENES.lineup={
     if(key==='face'){P.look=1;SFX.check();msg('Facing forward, eyes on the door.')}
     if(key==='bubble'){P.puff=1;SFX.bubble();msg('Bubble in! Cheeks full, voice at 0.')}
     this.renderList();
-    if(this.c.pencil&&this.c.face&&this.c.bubble){addPts(10,150,140);if(this.err)missTrust('lineup');else earnTrust('lineup');controls([]);bindKeys({});const s=this;
-      setTimeout(()=>{SFX.objective();caption('','Quiet Body: Bubbles In',true);showCard('<div class="big">BUBBLE IN!</div><div class="small">Quiet Body in the Hallway</div>',1800,'',()=>{s.leaving=0.001})},300)}},
+    if(this.c.pencil&&this.c.face&&this.c.bubble){addPts(10,150,140);controls([]);bindKeys({});const s=this,ok=!this.err;
+      setTimeout(()=>checkIn('lineup',ok,()=>{if(ok)earnTrust('lineup');else missTrust('lineup')},()=>{SFX.objective();caption('','Quiet Body: Bubbles In',true);showCard('<div class="big">BUBBLE IN!</div><div class="small">Quiet Body in the Hallway</div>',1800,'',()=>{s.leaving=0.001})}),600)}},
   update(dt){if(this.leaving){this.leaving+=dt;P.step+=dt;P.walking=true;if(this.leaving>1.8)go('hallway');return}
     if(!this.arrived){moveP(dt,90,-30,380);if(!P.walking&&Math.abs(P.x-150)<=8){this.arrived=true;P.x=150;P.look=-1;P.arms='out';SFX.pop();
       hud('Level 1: Line Up','Objective: Pass the line-up check.');msg('You turned around to chat. Fix your line-up form.');caption('','Line-Up Check: Pencil Form, Facing Forward, Quiet Body');this.btns()}}
@@ -851,8 +1090,8 @@ SCENES.hallway={
     else P.walking=false;
     $('bub').style.width=Math.max(0,this.meter)+'%';
     if(P.x>=700){this.done=true;P.walking=false;SFX.check();caption('','You Made It to the Gym!',true);
-      const perfect=stats.pops===0;if(perfect){addContainer();earnTrust('hallway')}else missTrust('hallway');
-      showCard('<div class="big">'+stats.quiet+'/10</div><div class="small">'+(perfect?'Perfect Quiet Hallway: You Kept All 10 Points':'Quiet Points Kept in the Hallway')+'</div>'+(perfect?'<div class="small">Standout! +1 Heart Container</div>':''),perfect?2600:1900,'',()=>go('enter'))}},
+      const perfect=stats.pops===0;checkIn('hallway',perfect,()=>{if(perfect){addContainer();earnTrust('hallway')}else missTrust('hallway')},()=>
+      showCard('<div class="big">'+stats.quiet+'/10</div><div class="small">'+(perfect?'Perfect Quiet Hallway: You Kept All 10 Points':'Quiet Points Kept in the Hallway')+'</div>'+(perfect?'<div class="small">Standout! +1 Heart Container</div>':''),perfect?2600:1900,'',()=>go('enter')))}},
   draw(){const camX=Math.round(Math.max(0,Math.min(520,P.x+90-240)));this.cam=camX;hallBg(camX);g.save();g.translate(-camX*k,0);
     [[180,K.c],[120,K.b],[60,K.a]].forEach((m,i)=>{const x=P.x+m[0];const h=A.kid(Object.assign({},m[1],{x:x*k,y:FY+6*k,walking:P.walking,phase:x/5+i*0.9,look:1,puff:1}));
       A.ring(h.hx+3*k,h.top-10*k+Math.round(Math.sin(T*3+i)*1.5)*k,5*k,C.snow)});
@@ -872,7 +1111,7 @@ SCENES.enter={
 };
 SCENES.gym={
   target(){const s=this.s;if(this.finished)return null;if(!s.A)return{x:400,y:198,label:'CONE'};if(!s.P&&this.ball.st==='feet')return{x:this.mate.x,y:160,label:'PARTNER'};return null},
-  enter(){this.s={C:false,H:false,A:false,M:false,P:false,S:false};this.hand=0;this.out=false;this.outN=0;this.lastObj=null;this.finished=false;this.kickT=0;
+  enter(){this.s={C:false,H:false,A:false,M:false,P:false,S:false};this.vbad=false;this.lbad=false;this.hand=0;this.out=false;this.outN=0;this.lastObj=null;this.finished=false;this.kickT=0;
     this.ball={x:0,y:GY-5*k,st:'feet',t:0};this.mate={x:150,look:1,kick:0,arms:'down'};P.x=240;P.look=1;P.arms='down';P.puff=0;
     hud('Level 2: PE (Soccer Skills)','Success: Follow C-H-A-M-P.');caption('','Success = Follow C-H-A-M-P',true);
     msg('Set your voice to what the sign says, raise your hand, dribble to the cone, stay inside the lines, and pass to your partner.');champs(this.s,6);
@@ -898,8 +1137,9 @@ SCENES.gym={
     const mOk=this.s.A&&inside;if(mOk!==this.s.M)this.light('M',mOk,mOk?'M: You stayed inside the lines.':'');
     const s=this.s;if(!this.finished){const nx=!s.C?'Set your voice to what the sign says':!s.H?'Raise your hand':!s.A?'Dribble the ball to the cone':!s.P?'Pass to your partner':'Stay inside the lines';if(nx!==this.lastObj){this.lastObj=nx;hud('Level 2: PE (Soccer Skills)','Objective: '+nx+'.')}}
     if(!this.finished&&s.C&&s.H&&s.A&&s.M&&s.P){this.finished=true;this.light('S',true);P.walking=false;addPts(10,P.x,140);
-      if(this.vbad)missTrust('voice');else earnTrust('voice');if(this.lbad)missTrust('lines');else earnTrust('lines');earnTrust('champs');
-      setTimeout(()=>{SFX.success();P.arms='cheer';caption('','S: Success! You Followed C-H-A-M-P',true);showCard('<div class="big">SUCCESS!</div><div class="small">You Followed C-H-A-M-P</div>',2600,'',()=>go('clear'))},500)}},
+      const vb=this.vbad,lb=this.lbad;
+      setTimeout(()=>checkIn('gym',!(vb||lb),()=>{if(vb)missTrust('voice');else earnTrust('voice');if(lb)missTrust('lines');else earnTrust('lines');earnTrust('champs')},
+        ()=>{SFX.success();P.arms='cheer';caption('','S: Success! You Followed C-H-A-M-P',true);showCard('<div class="big">SUCCESS!</div><div class="small">You Followed C-H-A-M-P</div>',2600,'',()=>go('clear'))}),500)}},
   draw(){gym();const m=this.mate;
     A.kid(Object.assign({},K.a,{x:m.x*k,y:GY,look:m.look,kick:m.kick>0?-1:0,arms:m.arms}));
     const h=me({y:GY,kick:this.kickT>0?-1:0});
@@ -945,7 +1185,7 @@ SCENES.world2={
       this.walkControls()}
     else{SFX.bad();this.wrong[i]=true;setDisabled('ans'+j,true);loseHeart(0.5);friendsReact('worldWrong');msg('Not quite. Slip: -1/2 heart. Think about what stays true, then try again.')}},
   finish(){this.mode='done';SFX.success();P.walking=false;P.arms='cheer';controls([]);bindKeys({});caption('','Boss Gate Unlocked!',true);hud('World 2 Complete','The Boss Gate is open…');list('');msg('');
-    showCard('<div class="big">BOSS GATE</div><div class="small">Physical · Information · Emotional</div>',1900,'float',()=>go('boss'))},
+    checkIn('world2',!this.wrong.some(Boolean),null,()=>showCard('<div class="big">BOSS GATE</div><div class="small">Physical · Information · Emotional</div>',1900,'float',()=>go('boss')))},
   update(dt){for(let i=0;i<3;i++)if(this.got[i])this.fade[i]=Math.min(1,this.fade[i]+dt*0.8);
     if(this.mode!=='walk'){P.walking=false;return}
     moveP(dt,90,10,this.gate?470:400);
@@ -1101,7 +1341,8 @@ function drawTarget(){const tg=scene.target&&scene.target();if(!tg)return;const 
   const ty=sy+bob;for(let i=0;i<7;i++){const w=(7-i)*2*k;R(sx-w/2-k,ty-14*k+i*2*k-k,w+2*k,2*k+2,C.ol)}
   R(sx-3*k-1,ty-24*k-1,6*k+2,11*k+2,C.ol);R(sx-2*k,ty-24*k,4*k,11*k,C.lime);for(let i=0;i<7;i++){const w=(7-i)*2*k-2*k;if(w>0)R(sx-w/2,ty-14*k+i*2*k,w,2*k,C.lime)}}
 let last=performance.now();
-function frame(now){const dt=Math.min(0.05,(now-last)/1000);last=now;T+=dt;scene.update(dt);g.setTransform(1,0,0,1,0,0);scene.draw();drawTarget();idleT=P.walking?0:idleT+dt;if(idleT>8&&curPin&&!scene.noPin){idleT=0;const pe=$('objpin');pe.classList.remove('nudge');void pe.offsetWidth;pe.classList.add('nudge');caption('','Objective: '+curPin)}drawFloats(dt,scene===SCENES.hallway?(SCENES.hallway.cam||0):0);requestAnimationFrame(frame)}
+function frame(now){const dt=ciOpen?0:Math.min(0.05,(now-last)/1000);last=now;/* check-in open: clock, movement and timers stay frozen */
+  if(!ciOpen){T+=dt;scene.update(dt)}g.setTransform(1,0,0,1,0,0);scene.draw();drawTarget();idleT=P.walking||ciOpen?0:idleT+dt;if(idleT>8&&curPin&&!scene.noPin){idleT=0;const pe=$('objpin');pe.classList.remove('nudge');void pe.offsetWidth;pe.classList.add('nudge');caption('','Objective: '+curPin)}drawFloats(dt,scene===SCENES.hallway?(SCENES.hallway.cam||0):0);requestAnimationFrame(frame)}
 renderHearts();trustMini();(document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()).then(()=>{go('title');requestAnimationFrame(frame)});
 })();
 
